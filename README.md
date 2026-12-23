@@ -24,7 +24,7 @@
 
 **第一次用？** 把下面这句话连同链接发给能操作你电脑的 AI。
 
-> 帮我配置 https://github.com/Amadeus-ddc/second-brain 。请先读仓库里的首次配置技能，问我想接哪些资料。已有的日报、对话和笔记尽量复用。只接我选的内容，先跑通一次，告诉我在哪里看、以后会不会自动更新。
+> 帮我配置 https://github.com/zhouqingni/second-brain/tree/pixel-town ，用 pixel-town 分支。请先读仓库里的首次配置技能，问我想接哪些资料。已有的日报、对话和笔记尽量复用。只接我选的内容，先跑通一次，告诉我在哪里看、以后会不会自动更新。
 
 **接手的 AI 请先读 [首次配置技能](.agents/skills/second-brain-setup/SKILL.md)**。可以直接阅读 Markdown，无需安装技能。只收到链接时先问用户想试用、配置自己的资料，还是[了解架构](docs/architecture.md)。目标已明确就直接开始。
 
@@ -48,14 +48,14 @@
 ### macOS / Linux
 
 ```sh
-git clone https://github.com/Amadeus-ddc/second-brain.git
+git clone -b pixel-town https://github.com/zhouqingni/second-brain.git
 cd second-brain
 ./brain demo
 ```
 
 ### Windows 或不使用 Git
 
-[下载源码 ZIP](https://github.com/Amadeus-ddc/second-brain/archive/refs/heads/main.zip)，解压后在项目目录运行。Windows 也可以双击 `demo.cmd`，macOS 可用 `试用示例.command`。
+[下载源码 ZIP](https://github.com/zhouqingni/second-brain/archive/refs/heads/pixel-town.zip)，解压后在项目目录运行。Windows 也可以双击 `demo.cmd`，macOS 可用 `试用示例.command`。
 
 ```powershell
 py -3 start.py demo
@@ -115,4 +115,4 @@ node --test tools/mempalace/tests/test_web.mjs tools/mempalace/tests/test_town.m
 
 建议在独立虚拟环境中运行测试。前端是浏览器原生 ES 模块，无打包步骤，只有前端测试用到 Node.js。欢迎用合成样例提交 Issue 和 PR，避免贴出真实日志、启动链接、私信或带账号信息的截图。
 
-本项目采用 [MIT License](LICENSE)。随附的 [AIHOT 技能](.agents/skills/aihot/SKILL.md) 由 Virxact 提供，保留[原始 MIT 许可证](.agents/skills/aihot/LICENSE)。服务和资讯内容另见 [AIHOT 使用规则](https://aihot.news/terms)。
+本项目改自 [Amadeus-ddc/second-brain](https://github.com/Amadeus-ddc/second-brain)，采用 [MIT License](LICENSE)。随附的 [AIHOT 技能](.agents/skills/aihot/SKILL.md) 由 Virxact 提供，保留[原始 MIT 许可证](.agents/skills/aihot/LICENSE)。服务和资讯内容另见 [AIHOT 使用规则](https://aihot.news/terms)。
