@@ -57,6 +57,10 @@ class TownTest(unittest.TestCase):
             {"plan": {"template": "cafe", "extras": ["rocket"]}},
             {"plan": {"template": "cafe", "parts": [{"type": "rect", "x": 0}]}},
             {"plan": {"template": "cafe", "parts": [{"type": "eval", "x": 0}]}},
+            {"plan": {"scene": "castle"}},
+            {"plan": {"template": "hub", "models": ["nobody"]}},
+            {"plan": {"template": "hub", "models": ["claude", "claude"]}},
+            {"plan": {"template": "hub", "models": "claude"}},
         ):
             with self.subTest(change), self.assertRaises(ValueError):
                 town.check_place({**good, **change}, known)

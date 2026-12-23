@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import catalog
+import progress
 import yaml
 
 DEFAULTS = {
@@ -46,6 +47,16 @@ CREATE TABLE IF NOT EXISTS reading (
 CREATE TABLE IF NOT EXISTS captures (
     id TEXT PRIMARY KEY, created TEXT NOT NULL, digest TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
 """
+# Added after version 1. Text stays in Markdown, only day-to-day state lives here.
+TASKS = """
+CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY, who TEXT NOT NULL DEFAULT '', mark TEXT NOT NULL DEFAULT '',
+    project TEXT, finished TEXT, removed TEXT);
+CREATE TABLE IF NOT EXISTS work (
+    id TEXT NOT NULL, day TEXT NOT NULL, worked INTEGER NOT NULL DEFAULT 0,
+    step TEXT NOT NULL DEFAULT '', PRIMARY KEY (id, day));
+"""
+MARKS = ("", "doing", "waiting")
 
 
 class EditConflict(ValueError):
@@ -196,6 +207,8 @@ class Desk:
             if write:
                 if not db.execute("PRAGMA user_version").fetchone()[0]:
                     db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "PRAGMA user_version=1; COMMIT;")
+                if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+                    db.executescript("BEGIN IMMEDIATE;" + TASKS + "PRAGMA user_version=2; COMMIT;")
                 db.execute("BEGIN IMMEDIATE")
             elif not db.execute("PRAGMA user_version").fetchone()[0]:
                 yield None
@@ -294,8 +307,21 @@ class Desk:
             "path": path.relative_to(self.root).as_posix(),
         }
 
+    def tasks(self, db):
+        """What the user wrote about each task, by day. Empty for a desk saved before version 2."""
+        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+            return {}
+        found = {row["id"]: {**dict(row), "log": []} for row in db.execute("SELECT * FROM tasks")}
+        for row in db.execute("SELECT * FROM work ORDER BY day DESC"):
+            if row["id"] in found:
+                found[row["id"]]["log"].append(
+                    {"day": row["day"], "worked": bool(row["worked"]), "step": row["step"]}
+                )
+        return found
+
     def snapshot(self):
         result = {
+            "today": dt.date.today().isoformat(),
             "preferences": DEFAULTS,
             "saved": [],
             "history": [],
@@ -314,11 +340,29 @@ class Desk:
                     for row in db.execute(f"SELECT * FROM {table} ORDER BY {sort} DESC,rowid DESC")
                     if row["page"] in allowed
                 ]
+            tasks = self.tasks(db)
+            projects = self.library.home()["projects"]
             for row in db.execute("SELECT * FROM captures ORDER BY created DESC,rowid DESC"):
+                task = tasks.get(row["id"], {})
+                if task.get("removed"):
+                    continue
                 try:
                     item = self.note(row, allowed)
                 except (ValueError, TypeError, OSError, yaml.YAMLError, RecursionError):
                     item = None
+                if item and item["kind"] == "待办":
+                    chosen = task.get("project")
+                    who = task.get("who", "")
+                    # An empty choice means "no project". Without a choice the words decide.
+                    if chosen is None:
+                        chosen = item["project"] or progress.guess(who + " " + item["text"], projects)
+                    item.update(
+                        who=who,
+                        mark=task.get("mark", ""),
+                        log=task.get("log", []),
+                        finished=task.get("finished") if item["done"] else None,
+                        project=chosen,
+                    )
                 if item:
                     result["notes"].append(item)
                 else:
@@ -338,6 +382,9 @@ class Desk:
             "capture",
             "edit",
             "done",
+            "task",
+            "work",
+            "remove",
         }:
             raise KeyError(command)
         with self.connection(write=True) as db:
@@ -397,12 +444,92 @@ class Desk:
             elif command == "edit":
                 return self.edit(db, data)
             elif command == "done":
+                uid, done = identifier(get("id")), flag(get("done"))
                 if not db.execute(
-                    "UPDATE captures SET done=? WHERE id=?",
-                    (int(flag(get("done"))), identifier(get("id"))),
+                    "UPDATE captures SET done=? WHERE id=?", (int(done), uid)
                 ).rowcount:
                     raise ValueError("找不到这条手记。")
+                db.execute("INSERT OR IGNORE INTO tasks (id) VALUES (?)", (uid,))
+                today = dt.date.today().isoformat() if done else None
+                db.execute("UPDATE tasks SET finished=? WHERE id=?", (today, uid))
+            elif command == "task":
+                self.describe(db, data)
+            elif command == "work":
+                self.work(db, data)
+            elif command == "remove":
+                self.remove(db, data)
         return {"ok": True}
+
+    def task(self, db, data):
+        """The visible to-do named in a request."""
+        uid = identifier(data.get("id"))
+        row = db.execute("SELECT * FROM captures WHERE id=?", (uid,)).fetchone()
+        try:
+            item = row and self.note(row, self.visible_paths())
+        except (ValueError, TypeError, OSError, yaml.YAMLError, RecursionError):
+            item = None
+        if not item or item["kind"] != "待办":
+            raise ValueError("找不到这件待办。")
+        db.execute("INSERT OR IGNORE INTO tasks (id) VALUES (?)", (uid,))
+        return item
+
+    def describe(self, db, data):
+        uid = self.task(db, data)["id"]
+        fields = {}
+        if "who" in data:
+            fields["who"] = text(data["who"], 40, optional=True)
+        if "mark" in data:
+            if data["mark"] not in MARKS:
+                raise ValueError("请选择待办的进度。")
+            fields["mark"] = data["mark"]
+        if "project" in data:
+            fields["project"] = text(data["project"], 100, optional=True)
+            self.known_project(fields["project"])
+        for key, value in fields.items():
+            db.execute(f"UPDATE tasks SET {key}=? WHERE id=?", (value, uid))
+
+    def work(self, db, data):
+        """One line per task and day: whether it was worked on, and how far it got."""
+        uid = self.task(db, data)["id"]
+        today = dt.date.today().isoformat()
+        day = catalog.valid_date(data.get("day") or today)
+        if day > today:
+            raise ValueError("还没到这一天。")
+        row = db.execute("SELECT worked,step FROM work WHERE id=? AND day=?", (uid, day)).fetchone()
+        worked, step = (bool(row["worked"]), row["step"]) if row else (False, "")
+        if "step" in data:
+            step = text(data["step"], 200, optional=True)
+            worked = worked or bool(step)
+        if "worked" in data:
+            worked = flag(data["worked"])
+        if worked or step:
+            db.execute("INSERT OR REPLACE INTO work VALUES (?,?,?,?)", (uid, day, int(worked), step))
+        else:
+            db.execute("DELETE FROM work WHERE id=? AND day=?", (uid, day))
+
+    def remove(self, db, data):
+        """Take a to-do off the list. The file moves to local state, so it can come back."""
+        uid = identifier(data.get("id"))
+        path = self.file(uid)
+        folder = safe_child(self.root, ".second-brain", "removed", self.profile)
+        kept = safe_child(folder, uid + ".md")
+        if flag(data.get("removed")):
+            if not self.task(db, data)["revision"]:
+                raise ValueError("这条已整理进资料库，请在原文件里处理。")
+            if kept.exists():
+                raise ValueError("已有同名文件，保留原文件。")
+            db.execute("UPDATE tasks SET removed=? WHERE id=?", (now(), uid))
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            os.rename(path, kept)
+            return
+        if not kept.is_file() or path.exists():
+            raise ValueError("找不到可以放回的待办。")
+        db.execute("UPDATE tasks SET removed=NULL WHERE id=?", (uid,))
+        os.rename(kept, path)
+
+    def known_project(self, project):
+        if project and not any(p["project"] == project for p in self.library.home()["projects"]):
+            raise ValueError("请选择可见的项目。")
 
     def edit(self, db, data):
         """Only the user-authored text may change. Keep the source, quote and front matter verbatim."""
@@ -476,8 +603,8 @@ class Desk:
             if row["digest"] != digest or not path.is_file():
                 raise ValueError("请核对收件箱中的原手记，再保存为新手记。")
             return {"id": uid, "duplicate": True}
-        if project and not any(p["project"] == project for p in self.library.home()["projects"]):
-            raise ValueError("请选择可见的项目。")
+        self.known_project(project)
+        who = text(data.get("who", ""), 40, optional=True)
         created = now()
         if path.exists():
             if not path.is_file() or path.stat().st_size > 128 * 1024:
@@ -520,4 +647,6 @@ class Desk:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         install_file(path, result.encode())
         db.execute("INSERT INTO captures (id,created,digest) VALUES (?,?,?)", (uid, created, digest))
+        if kind == "待办":
+            db.execute("INSERT OR IGNORE INTO tasks (id,who) VALUES (?,?)", (uid, who))
         return {"id": uid, "duplicate": False}

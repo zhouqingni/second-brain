@@ -87,7 +87,7 @@ def town_file():
 def create(root, demo=False):
     date = datetime.now(ZONE).date()
     day = date.isoformat()
-    yesterday = (date - timedelta(days=1)).isoformat()
+    yesterday, before, earlier = ((date - timedelta(days=n)).isoformat() for n in (1, 3, 6))
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     for sub in (
         "wiki/diary",
@@ -164,6 +164,24 @@ def create(root, demo=False):
             summary="给初次观鸟的读者设计一次 45 分钟的声音散步。",
             questions=["石桥的车声会盖过鸟声吗？"],
             next_step="确认集合地点，再印 12 份空白地图。",
+            keywords=["地图", "南门", "集合"],
+            steps=[
+                {"id": "who", "day": earlier, "title": "想清楚给谁走", "note": "第一次观鸟的读者，走不了太久。"},
+                {"id": "draw", "day": earlier, "title": "学会画声音地图", "after": "who"},
+                {"id": "five", "day": before, "title": "试走五站", "note": "走完要 80 分钟，太长。", "after": "who"},
+                {
+                    "id": "bridge",
+                    "day": before,
+                    "state": "dropped",
+                    "title": "桥下多停一站",
+                    "note": "车声太大，听不见鸟。",
+                    "after": "five",
+                },
+                {"id": "three", "day": yesterday, "title": "试走三站", "note": "45 分钟，刚好。", "after": ["five", "draw"]},
+                {"id": "cut", "day": day, "state": "here", "title": "定成三站：图书馆、石桥、芦苇湾", "after": "three"},
+                {"id": "meet", "state": "todo", "title": "确认集合地点", "after": "cut"},
+                {"id": "print", "state": "todo", "title": "印 12 份空白地图", "after": "meet"},
+            ],
             sources=[evidence],
             milestones=[
                 {
@@ -184,6 +202,13 @@ def create(root, demo=False):
             summary="下雨也能办的室内听声活动。",
             questions=["一段录音放多久合适？"],
             next_step="挑出三段录音，剪成各一分钟。",
+            keywords=["录音", "雨天"],
+            steps=[
+                {"id": "idea", "day": before, "title": "想到雨天可以听录音猜地点"},
+                {"id": "record", "day": yesterday, "state": "here", "title": "试走时录了三段声音"},
+                {"id": "trim", "state": "todo", "title": "剪成各一分钟"},
+                {"id": "long", "state": "unknown", "title": "一段放多久合适", "after": "record"},
+            ],
             sources=[evidence],
         )
         note(
@@ -250,6 +275,35 @@ def create(root, demo=False):
     navigation.update(root, quiet=True)
 
 
+def demo_tasks(root, library):
+    """Invented work in hand, so the list, the trees and the days have something to show."""
+    import uuid
+
+    from desk import Desk
+
+    desk = Desk(library, root)
+    today = min(datetime.now(ZONE).date(), datetime.now().date())
+    # who, what, mark, [(days ago, how far)], finished
+    for who, text, mark, log, done in reversed(
+        [
+            ("图书馆", "回信确认南门小厅", "", [(1, "问了能不能坐十二个人"), (0, "信写好一半")], False),
+            ("自己", "画空白地图的底稿", "", [(1, "画完图书馆到石桥")], False),
+            ("录音铺", "剪三段录音", "", [], False),
+            ("自然社", "问谁能带备用录音机", "waiting", [(3, "在群里问了一声")], False),
+            ("录音铺", "还录音机", "", [(1, "")], True),
+        ]
+    ):
+        uid = uuid.uuid4().hex
+        desk.update("capture", {"id": uid, "kind": "待办", "text": text, "who": who})
+        if mark:
+            desk.update("task", {"id": uid, "mark": mark})
+        for ago, step in log:
+            day = (today - timedelta(days=ago)).isoformat()
+            desk.update("work", {"id": uid, "day": day, "worked": True, "step": step})
+        if done:
+            desk.update("done", {"id": uid, "done": True})
+
+
 def demo_focus(root, library):
     from briefing import edition_id, location, save
     from morning import Morning
@@ -260,6 +314,7 @@ def demo_focus(root, library):
     day = root.name
     if location(root, day).exists():
         return
+    demo_tasks(root, library)
     issue = Morning(library, root=root).edition(day)
     tomorrow = (datetime.now(ZONE).date() + timedelta(days=1)).isoformat()
     save(

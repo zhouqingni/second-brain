@@ -71,7 +71,7 @@ function preserveSelection() {
     document.body.append(hud)
   }
 }
-function show(cls, title, html) {
+export function show(cls, title, html) {
   preserveSelection()
   if (panel.open && panel.classList.contains('palette')) cancelSearch()
   panel.className = cls
@@ -162,7 +162,7 @@ function shortcut(q) {
       link = ['home', '书桌', '#home', '回到上次的阅读和项目。']
       break
     case '项目':
-      link = ['project', '项目', '#library?role=project', S.home.projects.length + ' 个项目']
+      link = ['project', '项目', '#projects', S.home.projects.length + ' 个项目']
       break
     case '待办':
     case '待办事项':

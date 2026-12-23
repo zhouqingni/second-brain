@@ -97,17 +97,11 @@ export const savedPages = (list) => list.map((row) => S.cards.get(row.page)).fil
 export const dueNow = () =>
   S.desk.saved.filter((s) => s.due && s.due <= S.home.today).sort((a, b) => a.due.localeCompare(b.due))
 export const openTasks = () => S.desk.notes.filter((n) => n.kind === '待办' && !n.done)
-export function projectStep(item) {
-  const tasks = S.desk.notes.filter((n) => n.kind === '待办' && n.project === item.project)
-  const active = tasks.find((n) => !n.done)
-  const completed = tasks.find((n) => n.done && n.source === item.vault_path)
-  return {
-    active,
-    completed,
-    text: active?.text || completed?.text || item.next_step || item.summary,
-    state: active ? '待办' : completed ? '已完成' : '下一步',
-  }
-}
+// A to-do carries one line per day it was worked on, newest first.
+export const firstLine = (s = '') => s.trim().split('\n')[0]
+export const progress = (n) => n.log?.find((r) => r.step)?.step || ''
+export const lastDay = (n) => n.log?.[0]?.day || ''
+export const stateOf = (n) => n.mark || (n.log?.length ? 'doing' : '')
 export const relatedNotes = (item) =>
   S.desk.notes.filter(
     (n) => n.source === item.vault_path || (item.role === 'project' && n.project === item.project)
@@ -164,6 +158,7 @@ export const paths = {
   info: 'M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM3 4h2v1h-2zM8 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z',
   reread: 'M1 0h5v1h-5zM0 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM3 3h2v1h-2zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h5v1h-5zM7 5h1v1h-1zM7 6h1v1h-1zM5 7h4v1h-4zM7 8h1v1h-1z',
   side: 'M0 1h9v1h-9zM0 2h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM8 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM0 7h9v1h-9z',
+  flag: 'M1 0h2v1h-2zM1 1h6v1h-6zM1 2h7v1h-7zM1 3h6v1h-6zM1 4h2v1h-2zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM0 8h3v1h-3z',
   ellipsis: 'M0 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z',
 }
 export const icon = (name, size = 18) =>
@@ -247,12 +242,12 @@ export async function update(name, data) {
   return result
 }
 let hide
-export function toast(message, link = '', label = '') {
+export function toast(message, link = '', label = '', button = null) {
   const node = $('#toast')
   clearTimeout(hide)
-  node.innerHTML = `<span>${h(message)}</span>${link ? `<a href="${h(link)}">${h(label)}</a>` : ''}`
+  node.innerHTML = `<span>${h(message)}</span>${link ? `<a href="${h(link)}">${h(label)}</a>` : ''}${button ? `<button type="button" data-act="${h(button.act)}" data-id="${h(button.id)}">${h(button.label)}</button>` : ''}`
   node.hidden = false
-  hide = setTimeout(() => (node.hidden = true), link ? 4800 : 3000)
+  hide = setTimeout(() => (node.hidden = true), link || button ? 4800 : 3000)
 }
 export function problem(error) {
   if (error.name === 'AbortError') return

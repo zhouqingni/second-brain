@@ -1,0 +1,518 @@
+/* Work in hand, project cards and progress trees. */
+.job-add {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  margin: 12px 3px 16px;
+}
+.job-add input,
+.job-window input,
+.job-window select {
+  width: 100%;
+  min-width: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 0;
+  box-shadow: var(--edge);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+}
+.job-add .primary {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+}
+.town-dock > h2,
+.job-group h3,
+.job-days h3,
+.pj-side h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.town-dock > h2 {
+  font-size: 20px;
+}
+.town-dock small,
+.job-group h3 small,
+.pj-side h2 small {
+  color: var(--quiet);
+  font-weight: 500;
+  font-size: 13px;
+}
+.job-group h3,
+.job-days h3 {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 0 0 7px;
+}
+.job-group,
+.job-days {
+  margin-bottom: 20px;
+}
+.job-group ul,
+.pj-jobs ul,
+.day-rows {
+  list-style: none;
+  margin: 0 3px;
+  padding: 0;
+  background: var(--sheet);
+  box-shadow: var(--box);
+}
+.job {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+}
+.job + .job,
+.day-rows li + li {
+  border-top: 2px solid var(--line);
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--soft);
+  box-shadow: var(--edge);
+  margin: 3px;
+  color: var(--green);
+}
+button.tick {
+  position: relative;
+}
+button.tick::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.tick.on {
+  background: var(--tint);
+}
+.job-open {
+  text-align: left;
+  min-height: 44px;
+}
+.job-open strong,
+.job-open small,
+.day-rows strong,
+.day-rows span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.job-open strong {
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.job-open:hover strong,
+.day-rows :is(a, button):hover strong {
+  color: var(--green);
+}
+.job-open small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.job-open small span + span::before {
+  content: '　';
+}
+.job.over strong {
+  color: var(--quiet);
+}
+.job-state {
+  font-size: 12px;
+  padding: 5px 7px;
+  background: var(--soft);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.job-state[data-state='doing'] {
+  background: var(--tint);
+  color: var(--green);
+}
+.job-state[data-state='waiting'] {
+  background: var(--warm);
+  color: var(--accent);
+}
+.job-days h4 {
+  font-size: 13px;
+  margin: 12px 0 6px;
+}
+.job-days h4 a {
+  color: var(--quiet);
+}
+.day-rows :is(a, button) {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.day-rows strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.day-rows span {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.day-rows em {
+  font-size: 13px;
+  color: var(--green);
+}
+
+/* One job */
+.job-window {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(760px, calc(100svh - 48px));
+  overflow-y: auto;
+  padding: 20px 22px 24px;
+}
+.job-window .dialog-head {
+  gap: 12px;
+  align-items: center;
+}
+.job-names {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px;
+}
+.job-names input {
+  font-size: 16px;
+  font-weight: 600;
+}
+.job-window blockquote {
+  margin: 14px 0 0;
+  color: var(--quiet);
+}
+.job-step {
+  display: grid;
+  gap: 7px;
+  margin: 18px 3px 14px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.job-window .actions {
+  gap: 14px;
+  padding: 3px;
+}
+.job-window .actions [aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--green);
+}
+.job-drop {
+  margin-left: auto;
+}
+.job-facts {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 14px;
+  margin: 20px 3px;
+}
+.job-facts label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.job-facts p {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+}
+.job-history {
+  border-top: 3px solid var(--line);
+  padding-top: 8px;
+}
+.job-history > div {
+  display: grid;
+  grid-template-columns: 48px 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.job-history :is(time, strong) {
+  color: var(--quiet);
+  font-weight: 500;
+}
+.job-history input {
+  box-shadow: none;
+  background: var(--soft);
+}
+
+/* Project cards */
+.pj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
+  gap: 20px;
+  padding: 16px 3px 6px;
+}
+.pj {
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  box-shadow: var(--box);
+  padding: 16px 18px 14px;
+}
+.pj > a {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 14px;
+}
+.pj > a > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.pj .house {
+  height: auto;
+  max-height: 104px;
+  justify-self: start;
+  align-self: flex-start;
+}
+.pj h3 {
+  color: var(--ink);
+  line-height: 1.45;
+}
+.pj > a:hover h3 {
+  color: var(--green);
+}
+.pj dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 9px 0 13px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pj dt {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pj dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-top: auto;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  background: var(--green2);
+}
+.dots .here {
+  background: var(--sun);
+}
+.dots .todo {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--dim);
+}
+.dots .unknown {
+  background: var(--line);
+}
+.dots .dropped {
+  background: var(--dim);
+  height: 4px;
+}
+.dots time {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.pj footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--quiet);
+  margin-top: 12px;
+}
+.pj footer:empty {
+  display: none;
+}
+.pj.over {
+  background: var(--soft);
+}
+.pj-past summary {
+  color: var(--quiet);
+  padding: 22px 0 4px;
+}
+.town-card .pj {
+  box-shadow: none;
+  padding: 12px 0 14px;
+}
+.town-card .pj + .pj,
+.town-jobs + .pj {
+  border-top: 2px solid var(--line);
+}
+.town-jobs .job {
+  padding-inline: 0;
+}
+
+/* A project's own page */
+.pj-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 26px;
+  align-items: start;
+  margin: 22px 3px 30px;
+}
+.pj-plan > .pj-side:first-child {
+  grid-column: 1 / -1;
+}
+.tree-box {
+  overflow: auto;
+  max-height: min(680px, 78svh);
+  background: var(--sheet);
+  box-shadow: var(--box);
+}
+.tree {
+  position: relative;
+  display: grid;
+  gap: 40px 22px;
+  align-items: end;
+  padding: 26px 24px 0;
+}
+.tree > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.tree .wood {
+  stroke: #9a7049;
+}
+.tree .moss {
+  stroke: #6f9f3c;
+}
+.tree .twig {
+  stroke: var(--dim);
+}
+.node {
+  position: relative;
+  background: var(--paper);
+  box-shadow: var(--edge);
+  padding: 9px 12px 11px;
+  font-size: 14px;
+  line-height: 1.5;
+  justify-self: center;
+  width: 100%;
+  max-width: 300px;
+}
+.node-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--quiet);
+  min-height: 20px;
+}
+.node em {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.node strong {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.node p,
+.node small {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.node.done .ico {
+  color: var(--green2);
+}
+.node.here {
+  background: var(--warm);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+.node.here :is(.ico, em) {
+  color: var(--accent);
+}
+.node:is(.todo, .unknown, .dropped) {
+  background: var(--sheet);
+  box-shadow: none;
+  outline: 3px dashed var(--line);
+  outline-offset: -1px;
+}
+.node.dropped strong {
+  color: var(--quiet);
+}
+.soil {
+  height: 26px;
+  margin: 0 -24px;
+  background: repeating-linear-gradient(90deg, #86a64d 0 8px, #789a44 8px 16px);
+  border-bottom: 10px solid #7a5439;
+}
+.pj-side {
+  display: grid;
+  gap: 18px;
+}
+.pj-now {
+  background: var(--sheet);
+  box-shadow: var(--box);
+  padding: 16px 18px;
+}
+.pj-now .house {
+  margin-bottom: 12px;
+}
+.pj-side h2 {
+  font-size: 14px;
+  color: var(--accent);
+}
+.pj-now p + h2 {
+  margin-top: 14px;
+}
+.pj-now .text-btn {
+  margin-top: 10px;
+}
+.pj-side .primary {
+  justify-content: center;
+}
+.pj-side > .primary {
+  min-height: 46px;
+}
+@media (max-width: 1080px) {
+  .pj-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pj-side {
+    order: -1;
+  }
+}
+@media (max-width: 760px) {
+  .job-names,
+  .job-add {
+    grid-template-columns: 80px minmax(0, 1fr) auto;
+  }
+  .job-names {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .job-add input,
+  .job-window :is(input, select) {
+    font-size: 16px;
+  }
+}

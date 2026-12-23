@@ -17,7 +17,6 @@ import {
   position,
   post,
   saved,
-  projectStep,
   relatedNotes,
   go,
   unquote,
@@ -29,7 +28,8 @@ import {
   panel,
   heading,
 } from './ui.js'
-import { plate, townLink } from './town.js'
+import { decorate } from './town.js'
+import { plan, plant } from './board.js'
 import { markdown, quoteLocator } from './reading.js'
 import { eventList, noteCard } from './views.js'
 
@@ -137,20 +137,6 @@ function toolbar(data) {
     </div>
   </div>`
 }
-function projectPanel(item) {
-  if (item.role !== 'project') return ''
-  const { active, completed, text, state } = projectStep(item)
-  return `<section class="project-plan">
-    ${plate(item.project)}
-    <div><span>${active ? '正在做' : state}</span>
-    <p>${h(text)}</p>
-    <div class="actions">
-      ${active ? go(route('notes', { id: active.id }), '查看待办') : S.desk.readOnly ? '' : `<button class="text-btn" data-act="make-task" data-page="${h(item.vault_path)}" ${completed ? 'data-next' : ''}>${icon('task', 16)}${completed ? '写下一步' : '加入待办'}</button>`}
-      <button class="text-btn" data-act="brief">${icon('source', 15)}项目简报</button>
-      ${townLink(item.project)}
-    </div>
-    </div></section>`
-}
 export function articleMeta(data) {
   return `<div class="meta"><strong>${label(data)}</strong>${data.date ? `<span>${fmt(data.date)}</span>` : ''}
     <span>约 ${minutes(data)} 分钟</span>${data.private ? icon('lock', 15) : ''}
@@ -179,11 +165,13 @@ export async function render(params, epoch) {
   const events =
     data.role === 'project' && data.project ? S.home.events.filter((e) => e.project === data.project) : []
   const path = data.vault_path
+  const title = `<div class="title-block">${articleMeta(data)}<h1>${h(data.title)}</h1>${warnings(data)}</div>`
   return `<div id="read-tools">${toolbar(data)}</div>
+    ${data.role === 'project' ? title + `<div id="plan">${plan(data)}</div>` : ''}
     <div class="reading-layout">
       <aside class="chapters"><nav id="toc" aria-label="文章目录"></nav></aside>
       <article id="paper">
-        <div class="title-block">${articleMeta(data)}<h1>${h(data.title)}</h1>${warnings(data)}<div id="plan">${projectPanel(data)}</div></div>
+        ${data.role === 'project' ? '' : title}
         <div class="prose" data-source="${h(path)}" id="body-copy">${markdown(data.body, path, data.title)}</div>
         <div class="end-mark">${endMark(path)}</div>
         ${events.length ? `<section class="history-block">${heading('项目时间线', go(route('timeline', { project: data.project }), '按日期回看'))}${eventList(events, true)}</section>` : ''}
@@ -211,7 +199,13 @@ export function refresh() {
   $('.end-mark').innerHTML = endMark(S.article.vault_path)
   $('#margins').innerHTML = margins(S.article)
   $('#my-notes').innerHTML = inlineNotes(S.article)
-  $('#plan').innerHTML = projectPanel(S.article)
+  if ($('#plan')) {
+    const { scrollTop, scrollLeft } = $('.tree-box') || {}
+    $('#plan').innerHTML = plan(S.article)
+    decorate()
+    plant()
+    $('.tree-box')?.scrollTo(scrollLeft, scrollTop)
+  }
   markExcerpts()
   adjust(snap)
   paint()

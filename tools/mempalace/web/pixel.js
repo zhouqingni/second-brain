@@ -309,8 +309,118 @@ const EXTRA = {
 }
 const even = (n) => Math.round(n / 2) * 2
 
+// The hub is where the chosen models stand together: up to four in front, four on the steps behind.
+let models = {}
+export const useModels = (list) => (models = list || {})
+export const mascot = (id) => {
+  const { rows, colors } = models[id]
+  return sprite(32, rows.length * 2 + 4, (p) => p.bitmap(2, 2, rows, colors))
+}
+const BOOTH = 34,
+  CORE = 80
+const crew = (plan) => (plan.models || []).filter((id) => models[id]).slice(0, 8)
+const wings = (plan) => Math.max(1, Math.ceil(Math.min(4, crew(plan).length) / 2))
+function drum(p, x, y, w, h, color) {
+  for (let i = 0; i < w; i += 2) {
+    const f = i / w
+    const drop = even(Math.sqrt(1 - ((i + 1 - w / 2) / (w / 2)) ** 2) * w * 0.07)
+    const tone = f < 0.12 ? dark(color, 0.08) : f < 0.36 ? light(color, 0.45) : f < 0.66 ? color : f < 0.86 ? dark(color, 0.12) : dark(color, 0.26)
+    p.rect(x + i, y, 2, h + drop - 4, tone).rect(x + i, y + h + drop - 4, 2, 4, dark(tone, 0.3))
+  }
+}
+function hub(p, plan, box) {
+  const X = box.w / 2,
+    Y = box.body,
+    stone = plan.wall || '#eae5d6',
+    roof = plan.roof?.color || '#2f8a88',
+    cap = '#d97a4c'
+  const list = crew(plan),
+    cols = wings(plan)
+  const spot = (n) => {
+    const side = n % 2 ? 1 : -1,
+      col = Math.floor((n % 4) / 2)
+    return { x: X + side * (CORE / 2 + BOOTH * (col + 0.5)), back: n > 3 }
+  }
+  const stand = (id, { x, back }) => {
+    const { rows, colors, color } = models[id]
+    const high = back ? 42 : 8
+    p.rect(x - 16, Y - high, 32, high, stone).rect(x - 16, Y - high, 32, 2, light(stone, 0.5))
+    p.rect(x - 16, Y - high + 2, 32, 4, color).rect(x + 14, Y - high, 2, high, dark(stone, 0.22))
+    if (!back) p.rect(x - 16, Y - 2, 32, 2, dark(stone, 0.34))
+    p.bitmap(x - 14, Y - high - rows.length * 2, rows, colors, 2, true)
+    if (back) p.lit(x - 16, Y - high + 2, 32, 4, light(color, 0.3))
+  }
+  list.forEach((id, n) => n > 3 && stand(id, spot(n)))
+
+  // A round clock tower in three steps.
+  const windows = (x, y, w, n, h) => {
+    for (let i = 0; i < n; i++) p.rect(even(x + (w * (i + 0.5)) / n) - 2, y, 4, h, '#6fa7ae').rect(even(x + (w * (i + 0.5)) / n) - 2, y, 4, 2, '#4d7f88').lit(even(x + (w * (i + 0.5)) / n) - 2, y, 4, h)
+  }
+  p.rect(X - 14, Y - 112, 28, 38, stone).rect(X + 8, Y - 112, 6, 38, dark(stone, 0.18)).rect(X - 14, Y - 112, 2, 38, light(stone, 0.5))
+  p.rect(X - 16, Y - 114, 32, 4, cap).rect(X - 16, Y - 114, 32, 2, light(cap, 0.35))
+  p.poly([[X - 16, Y - 114], [X, Y - 114], [X, Y - 132]], light(cap, 0.1)).poly([[X, Y - 114], [X + 16, Y - 114], [X, Y - 132]], dark(cap, 0.2))
+  p.rect(X - 1, Y - 140, 2, 10, '#5a6670').rect(X + 1, Y - 140, 10, 6, roof)
+  p.rect(X - 8, Y - 104, 16, 20, '#2c3338').rect(X - 10, Y - 102, 20, 16, '#2c3338')
+  p.rect(X - 6, Y - 102, 12, 16, '#fffbe9').rect(X - 8, Y - 100, 16, 12, '#fffbe9').lit(X - 6, Y - 102, 12, 16, '#fff0b8').lit(X - 8, Y - 100, 16, 12, '#fff0b8')
+  p.rect(X - 2, Y - 100, 2, 8, '#2c3338').rect(X - 2, Y - 94, 6, 2, '#2c3338').lit(X - 2, Y - 100, 2, 8, '#2c3338').lit(X - 2, Y - 94, 6, 2, '#2c3338')
+  drum(p, X - 26, Y - 78, 52, 32, stone)
+  windows(X - 22, Y - 68, 44, 5, 14)
+  p.rect(X - 28, Y - 80, 56, 4, roof).rect(X - 28, Y - 80, 56, 2, light(roof, 0.35)).rect(X - 24, Y - 84, 48, 4, dark(roof, 0.12))
+  drum(p, X - 38, Y - 48, 76, 44, stone)
+  p.rect(X - 40, Y - 50, 80, 4, roof).rect(X - 40, Y - 50, 80, 2, light(roof, 0.35)).rect(X - 34, Y - 54, 68, 4, dark(roof, 0.12))
+  windows(X - 34, Y - 22, 22, 2, 14)
+  windows(X + 12, Y - 22, 22, 2, 14)
+  p.door(X - 10, Y - 20, 20, 20, '#4a5f6a', 'glass')
+  p.rect(X - 16, Y, 32, 2, dark(stone, 0.2))
+
+  list.forEach((id, n) => n < 4 && stand(id, spot(n)))
+  for (let n = list.length; n < cols * 2; n++) p.bush(spot(n).x - 12, Y, 24)
+}
+function fountain(p, box) {
+  const X = box.w / 2,
+    Y = box.body
+  const stone = '#dcd6c4'
+  const oval = (cy, rx, ry, color) => {
+    for (let j = -ry; j < ry; j += 2) {
+      const half = even(rx * Math.sqrt(1 - ((j + 1) / ry) ** 2))
+      p.rect(X - half, cy + j, half * 2, 2, color)
+    }
+  }
+  oval(Y - 10, 34, 12, dark(stone, 0.32))
+  oval(Y - 14, 34, 12, stone)
+  oval(Y - 14, 30, 10, dark(stone, 0.22))
+  oval(Y - 13, 28, 8, '#4fa0ac')
+  for (const [x, y, w] of [[-20, -14, 8], [8, -18, 10], [-6, -8, 12], [14, -10, 6]]) p.rect(X + x, Y + y, w, 2, '#a7dbde')
+  p.rect(X - 4, Y - 34, 8, 22, stone).rect(X + 2, Y - 34, 2, 22, dark(stone, 0.25)).rect(X - 8, Y - 14, 16, 4, dark(stone, 0.14))
+  p.rect(X - 14, Y - 36, 28, 4, stone).rect(X - 14, Y - 38, 28, 2, light(stone, 0.5)).rect(X - 10, Y - 32, 20, 2, dark(stone, 0.25)).rect(X - 12, Y - 38, 24, 2, '#7cc4cb')
+}
+// The water is drawn live over the basin. `rise` is 1 at rest and higher for a splash.
+export function spray(ctx, x, y, t, rise = 1) {
+  const jet = 12 * rise
+  for (let n = 0; n < 34; n++) {
+    const f = (t * 0.85 + hash(n, 3)) % 1
+    const lean = (n % 2 ? 1 : -1) * (3 + hash(n, 5) * 21) * Math.min(1.25, rise)
+    const px = Math.round((x + lean * f) / 2) * 2,
+      py = Math.round((y - 38 - Math.sin(Math.min(1, f * 1.7) * Math.PI) * jet + Math.max(0, f - 0.35) * 42) / 2) * 2
+    if (py > y - 8) continue
+    ctx.fillStyle = f < 0.4 ? '#f2fcfb' : n % 3 ? '#bfe8e8' : '#8fd0d6'
+    ctx.fillRect(px, py, 2, f > 0.35 ? 4 : 2)
+  }
+  ctx.fillStyle = '#e4f7f5'
+  ctx.fillRect(x - 1, y - 38 - Math.round(jet * 0.6), 2, Math.round(jet * 0.6))
+}
+const SCENES = {
+  hub: { size: (plan) => ({ w: CORE + BOOTH * 2 * wings(plan), h: 114, crown: 28 }), draw: hub },
+  fountain: { size: () => ({ w: 68, h: 40, crown: 14 }), draw: (p, plan, box) => fountain(p, box) },
+}
+
 // Measure first. The drawing, the click area and the ground all use this box.
 export function layout(plan) {
+  const scene = SCENES[plan.scene]
+  if (scene) {
+    const { w, h, crown } = scene.size(plan)
+    return { w, floors: 1, storey: 0, roof: {}, rise: 0, sign: null, band: 0, extras: [], crown, body: h, left: 6, right: 6, h: h + crown }
+  }
   const w = even(plan.w || 96)
   const floors = plan.floors ?? 1
   const storey = even(plan.storey || 28)
@@ -477,6 +587,7 @@ export function build(plan) {
     h,
     (p) => {
       shift(p)
+      if (SCENES[plan.scene]) return SCENES[plan.scene].draw(p, plan, box)
       if (!plan.bare) ({ ground } = facade(p, plan, box))
       for (const part of plan.parts || []) PARTS[part.type]?.(p, part)
       dressing(p, box, ground)

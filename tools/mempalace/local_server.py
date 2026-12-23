@@ -46,6 +46,9 @@ ASSETS = {
     "/land.js": ("land.js", "text/javascript"),
     "/town.js": ("town.js", "text/javascript"),
     "/town.css": ("town.css", "text/css"),
+    "/board.js": ("board.js", "text/javascript"),
+    "/tree.js": ("tree.js", "text/javascript"),
+    "/board.css": ("board.css", "text/css"),
 }
 
 

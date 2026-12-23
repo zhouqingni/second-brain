@@ -192,6 +192,8 @@ class Library:
                         "project": meta.get("project"),
                         "next_step": meta.get("next_step"),
                         "questions": meta.get("questions", []),
+                        "steps": meta.get("steps", []),
+                        "keywords": meta.get("keywords", []),
                     }
                 )
             status = catalog.metadata(db)

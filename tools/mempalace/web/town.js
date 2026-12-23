@@ -12,16 +12,16 @@ import {
   route,
   pageLink,
   linkFor,
+  stateOf,
   clip,
   when,
   option,
-  openTasks,
-  projectStep,
   toast,
   problem,
   personal,
 } from './ui.js'
-import { build, canvas, folk, hash, layout, resolve } from './pixel.js'
+import { build, canvas, folk, hash, layout, mascot, resolve, spray, useModels } from './pixel.js'
+import { adder, card as projectCard, dock, openJobs, row as jobRow, whereOf } from './board.js'
 import * as land from './land.js'
 
 const { W, H } = land
@@ -37,7 +37,8 @@ let world = null,
   panel = '',
   drag = null,
   hover = '',
-  people,
+  walkers = [],
+  splash = {},
   frame = 0,
   painted = 0,
   busy = false
@@ -47,6 +48,7 @@ const night = () => document.documentElement.dataset.theme === 'night'
 /* Data */
 export async function load() {
   S.town = await api('town').catch(() => null)
+  useModels(S.town?.models)
 }
 const places = () => S.town?.town.places || []
 const find = (id) => places().find((p) => p.id === id)
@@ -57,8 +59,16 @@ const doorOf = (name) => places().find((p) => p.opens === name && !p.stored)
 const projectsOf = (p) =>
   (p.projects || []).map((id) => S.home.projects.find((item) => item.project === id)).filter(Boolean)
 const unhoused = () => S.home.projects.filter((p) => !homeOf(p.project))
-const tasksOf = (p, done) =>
-  S.desk.notes.filter((n) => n.kind === '待办' && n.done === done && p.projects?.includes(n.project))
+const tasksOf = (p, done) => S.desk.notes.filter((n) => n.kind === '待办' && n.done === done && whereOf(n) === p)
+// "图书馆" finds 城南图书馆, and the other way round.
+export function placeNamed(who = '') {
+  if (who.length < 2) return
+  return places()
+    .filter((p) => !p.opens && (p.name.includes(who) || (p.name.length > 1 && who.includes(p.name))))
+    .sort((a, b) => b.name.length - a.name.length)[0]
+}
+const sceneOf = (p) => planOf(p).scene
+const hubPlace = () => standing().find((p) => p.opens === 'home' && sceneOf(p) === 'hub') || standing().find((p) => sceneOf(p) === 'hub')
 
 const art = new Map()
 function artOf(p) {
@@ -130,9 +140,15 @@ function lamps() {
     }
   return (halo = node)
 }
+// The chosen models do the walking. Without a hub it is three townsfolk.
+const cast = new Map()
 function workers() {
+  const team = hubPlace() ? planOf(hubPlace()).models.filter((id) => S.town.models[id]) : []
+  for (const id of team) if (!cast.has(id)) cast.set(id, mascot(id))
+  if (!team.length && !cast.has('folk')) cast.set('folk', folk())
+  walkers = team.length ? team.map((id) => cast.get(id)) : cast.get('folk')
   return world.list
-    .filter((p) => p !== world.hub && world.paths.has(p.id) && tasksOf(p.place, false).length)
+    .filter((p) => p !== world.hub && world.paths.has(p.id) && tasksOf(p.place, false).some((n) => stateOf(n) === 'doing'))
     .slice(0, 6)
     .map((p, n) => {
       const path = world.paths.get(p.id)
@@ -140,7 +156,6 @@ function workers() {
     })
 }
 function drawFolk(ctx, walker, t, mode) {
-  people ??= folk()
   const speed = 26,
     trip = walker.long / speed,
     turn = trip * 2 + 14
@@ -157,10 +172,10 @@ function drawFolk(ctx, walker, t, mode) {
   return {
     y: y + 1,
     draw() {
-      const look = people[walker.n % people.length]
+      const look = walkers[walker.n % walkers.length]
       ctx.fillStyle = 'rgba(30,36,60,.25)'
       ctx.fillRect(Math.round(x) - 8, Math.round(y) - 2, 16, 4)
-      ctx.drawImage(look[mode], Math.round(x) - 12, Math.round(y) - 20 - bob)
+      ctx.drawImage(look[mode], Math.round(x) - look.w / 2, Math.round(y) - look.h + 2 - bob)
       if (!work) return
       ctx.fillStyle = '#ffe28a'
       const rise = Math.floor((t * 1.6) % 1 * 5) * 2
@@ -200,6 +215,7 @@ function paint(ctx, eye, cw, ch, t, options = {}) {
     if (drag?.item === item && drag.moved) continue
     if (options.chosen === item.id) ring(ctx, item.art, item.x, item.y)
     ctx.drawImage(item.art[mode], item.x - item.art.ox, item.y - item.art.oy)
+    if (sceneOf(item.place) === 'fountain') spray(ctx, item.x, item.y, t || 3.2, 1 + 1.8 * Math.max(0, 1 - (t - (splash[item.id] ?? -9)) / 1.6))
     const pots = Math.min(6, tasksOf(item.place, true).length)
     for (let i = 0; i < pots; i++)
       ctx.drawImage(land.pot(i)[mode], item.x - item.box.w / 2 + 2 + i * 12, item.y - 10)
@@ -307,19 +323,37 @@ function redraw() {
 }
 
 /* Page */
+const docked = () => localStorage.getItem('town-dock') !== 'off'
+// Work changed: redraw the list, the open card and who is walking, but keep the map and the camera.
+export function sync() {
+  if (!view) return
+  const node = $('#town-dock'),
+    { scrollTop } = node
+  // A half-written job stays in its box.
+  const typed = all('.job-add input', node).map((input) => input.value)
+  node.innerHTML = dock()
+  all('.job-add input', node).forEach((input, i) => (input.value = typed[i] || ''))
+  node.scrollTop = scrollTop
+  crowd = workers()
+  const { scrollTop: at } = $('#town-card')
+  render()
+  $('#town-card').scrollTop = at
+}
 export function screen() {
   if (!S.town) return `<div class="browse failure"><h1>小镇</h1><p>暂时读不到 town.json。可运行 ./brain town check 查看原因。</p>${go('#home', '回到书桌')}</div>`
-  return `<section class="town" aria-label="小镇">
+  return `<section class="town ${docked() ? '' : 'no-dock'}" aria-label="小镇"><div class="town-stage">
     <canvas id="town-map" tabindex="0" role="img" aria-label="小镇地图。方向键移动，加减号缩放，楼名单里可以用键盘打开每栋楼。"></canvas>
     <div class="town-name"><h1>${h(S.town.town.name)}</h1><span id="town-hint"></span></div>
     <div class="town-tools" role="toolbar" aria-label="小镇工具">
       ${S.desk.readOnly ? '' : `<button class="secondary" data-town="build" aria-pressed="${building}">${icon('build', 16)}<span>建造</span></button>`}
+      <button class="secondary" data-town="dock" aria-pressed="${docked()}">${icon('task', 16)}<span>手上的活</span></button>
       <button class="secondary" data-town="list">${icon('list', 16)}<span>楼名单</span></button>
       <button class="icon-btn" data-town="in" aria-label="放大" title="放大">${icon('plus', 18)}</button>
       <button class="icon-btn" data-town="out" aria-label="缩小" title="缩小">${icon('minus', 18)}</button>
     </div>
     <aside class="town-card" id="town-card" aria-live="polite" hidden></aside>
-    <div class="town-tray" id="town-tray" hidden></div>
+    <div class="town-tray" id="town-tray" hidden></div></div>
+    <aside class="town-dock" id="town-dock" aria-label="手上的活">${dock()}</aside>
   </section>`
 }
 export function mount(name, stay, params) {
@@ -388,38 +422,46 @@ function render() {
   }
   const p = find(chosen)
   const body =
-    panel === 'list' ? roster() : panel === 'unhoused' ? moving() : p && panel === 'edit' ? editor(p) : p && panel === 'place' ? visit(p) : ''
+    panel === 'list' ? roster() : panel === 'unhoused' ? moving() : p && panel === 'edit' ? editor(p) : p && panel === 'place' && sceneOf(p) !== 'fountain' ? visit(p) : ''
   card.hidden = !body
   card.innerHTML = body && `<button class="icon-btn town-close" data-town="close" aria-label="关闭" title="关闭">${icon('close', 16)}</button>${body}`
   tray.hidden = !building
   if (building) tray.innerHTML = warehouse()
   decorate(view.parentElement)
   view.parentElement.classList.toggle('with-tray', building)
+  const town = view.closest('.town')
+  if (town.classList.contains('is-building') !== building) {
+    town.classList.toggle('is-building', building)
+    resize()
+  }
   redraw()
 }
 
 /* Cards */
 const house = (p, extra = '') => `<canvas class="house ${extra}" data-house="${h(p.id)}" aria-hidden="true"></canvas>`
-function projectCard(item) {
-  const { active, completed, state, text } = projectStep(item)
-  const done = S.desk.notes.filter((n) => n.kind === '待办' && n.done && n.project === item.project).length
-  return `<li><a href="${pageLink(item.vault_path)}"><strong>${h(item.title)}</strong>
-      <span><em>${active ? '正在做' : h(state)}</em>${h(clip(text, 70))}</span></a>
-    <div class="actions">${done ? `<small>做完 ${done} 件</small>` : ''}
-      ${S.desk.readOnly || active ? (active ? go(route('notes', { id: active.id }), '看待办') : '') : `<button class="text-btn" data-act="make-task" data-page="${h(item.vault_path)}" ${completed ? 'data-next' : ''}>${icon('task', 15)}${completed ? '写下一步' : '加入待办'}</button>`}</div></li>`
+// Pick which models stand at the hub. They also do the walking.
+function crewPicker(p) {
+  const team = planOf(p).models
+  return `<div class="town-crew" role="group" aria-label="用哪些模型">${Object.entries(S.town.models)
+    .map(([id, m]) => `<button data-town="model" data-id="${h(p.id)}" data-model="${h(id)}" aria-pressed="${team.includes(id)}" ${S.desk.readOnly ? 'disabled' : ''}><canvas data-mascot="${h(id)}" aria-hidden="true"></canvas>${h(m.name)}</button>`)
+    .join('')}</div>`
 }
 function visit(p) {
+  if (sceneOf(p) === 'hub' && !p.opens) return `<header><h2>${h(p.name)}</h2></header>${crewPicker(p)}`
   if (p.opens) return publicCard(p)
-  const list = projectsOf(p)
+  const list = projectsOf(p),
+    jobs = tasksOf(p, false)
   return `<header><h2>${h(p.name)}</h2>${p.note ? `<p>${h(p.note)}</p>` : ''}</header>
-    ${list.length ? `<ul class="town-projects">${list.map(projectCard).join('')}</ul>` : `<p class="hint">这里还没有项目。${S.desk.readOnly ? '' : '点「建造」再点这栋楼，可以让项目搬进来。'}</p>`}
+    ${adder('', p.name)}
+    ${jobs.length ? `<ul class="town-jobs">${jobs.map((n) => jobRow(n)).join('')}</ul>` : ''}
+    ${list.length ? list.map((item) => projectCard(item, true)).join('') : jobs.length ? '' : `<p class="hint">这里还没有项目。${S.desk.readOnly ? '' : '点「建造」再点这栋楼，可以让项目搬进来。'}</p>`}
     ${p.page && S.cards.has(p.page) ? go(pageLink(p.page), '看这一家的笔记', 'source') : ''}`
 }
 function publicCard(p) {
   const row = (link, title, side = '') => `<li><a href="${h(link)}"><strong>${h(clip(title, 46))}</strong>${side ? `<span>${h(side)}</span>` : ''}</a></li>`
   const issue = S.home.latest[0]
   const rows = {
-    home: () => openTasks().slice(0, 4).map((n) => row(route('notes', { id: n.id }), n.text, homeOf(n.project)?.name || '待办')),
+    home: () => [],
     review: () => (issue ? (S.home.headlines.length ? S.home.headlines.slice(0, 3).map((l) => row(pageLink(issue.vault_path), l.title)) : [row(pageLink(issue.vault_path), issue.title, when(issue.date))]) : []),
     library: () => S.desk.history.slice(0, 3).filter((r) => S.cards.has(r.page)).map((r) => row(pageLink(r.page), S.cards.get(r.page).title, '最近读过')),
     notes: () => S.desk.notes.slice(0, 4).map((n) => row(route('notes', { id: n.id }), n.text || n.quote, n.kind + ' · ' + when(n.created))),
@@ -427,15 +469,15 @@ function publicCard(p) {
     inbox: () => [],
   }[p.opens]()
   const blank = {
-    home: '现在没有待办。',
+    home: '',
     review: '还没有日报。',
     library: `${S.items.length} 篇笔记都在这里。`,
     notes: '还没有手记。',
     timeline: '还没有登记事件。',
     inbox: personal ? '邮件、群聊和课程的汇总送到这里。' : '从第二大脑启动窗口进入才能看汇总。',
   }[p.opens]
-  return `<header><h2>${h(p.name)}</h2></header>
-    ${rows.length ? `<ul class="town-projects">${rows.join('')}</ul>` : `<p class="hint">${blank}</p>`}
+  return `<header><h2>${h(p.name)}</h2>${p.opens === 'home' && openJobs().length ? `<p>手上 ${openJobs().length} 件活</p>` : ''}</header>${sceneOf(p) === 'hub' ? crewPicker(p) : ''}
+    ${rows.length ? `<ul class="town-projects">${rows.join('')}</ul>` : blank && `<p class="hint">${blank}</p>`}
     <a class="primary" href="#${p.opens}">进${h(VIEW_NAMES[p.opens])} ${icon('arrow', 16)}</a>`
 }
 function roster() {
@@ -466,14 +508,14 @@ function warehouse() {
 function editor(p) {
   const plan = planOf(p)
   const mine = p.projects || []
-  return `<header><h2>${h(p.name)}</h2>${p.look ? `<p>外观 · ${h(p.look)}</p>` : ''}</header>
+  return `<header><h2>${h(p.name)}</h2>${p.look ? `<p>外观 · ${h(p.look)}</p>` : ''}</header>${plan.scene === 'hub' ? crewPicker(p) : ''}
     <form id="town-form" data-id="${h(p.id)}">
       <label>名字<input name="name" value="${h(p.name)}" maxlength="24" required autocomplete="off"></label>
-      ${p.opens ? '' : `<label>和我的关系<input name="note" value="${h(p.note || '')}" maxlength="80" placeholder="例如 客户、供应商、常去的地方" autocomplete="off"></label>`}
-      <label>招牌<input name="sign" value="${h(plan.sign?.text || '')}" maxlength="12" autocomplete="off"></label>
+      ${p.opens || plan.scene ? '' : `<label>和我的关系<input name="note" value="${h(p.note || '')}" maxlength="80" placeholder="例如 客户、供应商、常去的地方" autocomplete="off"></label>`}
+      ${plan.scene ? '' : `<label>招牌<input name="sign" value="${h(plan.sign?.text || '')}" maxlength="12" autocomplete="off"></label>`}
       <label>样子<select name="template">${p.plan.template ? '' : option('', '专门画的', '')}${Object.entries(S.town.templates).map(([id, t]) => option(id, t.name, p.plan.template || '')).join('')}</select></label>
-      ${plan.bare ? '' : `<div class="town-colors"><label>墙<input type="color" name="wall" value="${h(plan.wall || '#ecdcb8')}"></label><label>屋顶<input type="color" name="roof" value="${h(plan.roof?.color || '#5a6670')}"></label></div>`}
-      ${p.opens ? '' : `<fieldset><legend>住在这里的项目</legend>${S.home.projects.map((item) => { const at = homeOf(item.project); return `<label class="check"><input type="checkbox" name="projects" value="${h(item.project)}" ${mine.includes(item.project) ? 'checked' : ''}>${h(item.title)}${at && at !== p ? `<small>在${h(at.name)}</small>` : ''}</label>` }).join('') || '<p class="hint">还没有登记项目。</p>'}</fieldset>`}
+      ${plan.bare || plan.scene === 'fountain' ? '' : `<div class="town-colors"><label>墙<input type="color" name="wall" value="${h(plan.wall || '#ecdcb8')}"></label><label>屋顶<input type="color" name="roof" value="${h(plan.roof?.color || '#5a6670')}"></label></div>`}
+      ${p.opens || plan.scene ? '' : `<fieldset><legend>住在这里的项目</legend>${S.home.projects.map((item) => { const at = homeOf(item.project); return `<label class="check"><input type="checkbox" name="projects" value="${h(item.project)}" ${mine.includes(item.project) ? 'checked' : ''}>${h(item.title)}${at && at !== p ? `<small>在${h(at.name)}</small>` : ''}</label>` }).join('') || '<p class="hint">还没有登记项目。</p>'}</fieldset>`}
       <div class="actions"><button class="primary" type="submit">保存</button><button class="secondary" type="button" data-town="store" data-id="${h(p.id)}">收进仓库</button></div>
     </form>`
 }
@@ -508,6 +550,33 @@ async function press(btn) {
   if (town === 'in') return zoom(1)
   if (town === 'out') return zoom(-1)
   if (town === 'close') return shut()
+  if (town === 'dock') {
+    const off = docked()
+    localStorage.setItem('town-dock', off ? 'off' : 'on')
+    btn.setAttribute('aria-pressed', !off)
+    view.closest('.town').classList.toggle('no-dock', off)
+    return resize()
+  }
+  if (town === 'model') {
+    const p = find(id),
+      team = planOf(p).models,
+      { model } = btn.dataset
+    const models = team.includes(model) ? team.filter((m) => m !== model) : [...team, model]
+    if (models.length > 8) return toast('中台最多站 8 个')
+    const plan = { ...p.plan, models }
+    const next = { ...p, plan }
+    const box = layout(resolve(plan, S.town.templates)),
+      others = world.list.filter((q) => q.id !== p.id)
+    if (!land.fits(world.mask, p, box, others)) {
+      const spot = land.findSpot(world.mask, box, others, p)
+      if (!spot) return toast('中台旁边站不下了，先挪开旁边的楼')
+      Object.assign(next, spot)
+    }
+    const { scrollTop } = $('#town-card')
+    if (!(await change({ op: 'save', place: next }))) return
+    $('#town-card').scrollTop = scrollTop
+    return $(`[data-model="${model}"]`)?.focus({ preventScroll: true })
+  }
   if (town === 'list') return (panel = panel === 'list' ? '' : 'list'), (chosen = ''), render()
   if (town === 'unhoused') return (panel = 'unhoused'), (chosen = ''), render()
   if (town === 'visit') return open(id, true)
@@ -548,10 +617,10 @@ async function submit(form) {
     if (data.has('wall') && data.get('wall') !== was.wall) plan.wall = data.get('wall')
     if (data.has('roof') && data.get('roof') !== was.roof?.color) plan.roof = { ...plan.roof, color: data.get('roof') }
   }
-  const sign = data.get('sign').trim()
+  const sign = (data.get('sign') || '').trim()
   if (sign || was.sign) plan.sign = { ...plan.sign, text: sign }
   const next = { ...p, name: data.get('name'), plan }
-  if (!p.opens) {
+  if (data.has('note')) {
     next.note = data.get('note')
     next.projects = data.getAll('projects')
   }
@@ -635,7 +704,8 @@ function bind() {
     if (!was || e.type !== 'pointerup') return redraw()
     if (!was.moved) {
       const hit = pick(...at(e))
-      if (hit) open(hit.id)
+      if (hit && !building && sceneOf(hit.place) === 'fountain') (splash[hit.id] = performance.now() / 1000), panel && shut()
+      else if (hit) open(hit.id)
       else if (panel) shut()
     } else if (was.item) {
       if (was.ok) {
@@ -708,29 +778,37 @@ function bind() {
 new ResizeObserver(() => view && resize()).observe(main)
 
 /* Doors back into town from every other page */
-export const townLink = (project) => {
-  const p = homeOf(project)
-  return p && !p.stored ? `<a class="town-link" href="${h(route('town', { at: p.id }))}" title="在小镇里看">${icon('town', 14)}${h(p.name)}</a>` : ''
-}
+export const townLink = (project) => placeLink(homeOf(project))
+export const placeLink = (p) =>
+  p && !p.stored ? `<a class="town-link" href="${h(route('town', { at: p.id }))}" title="在小镇里看">${icon('town', 14)}${h(p.name)}</a>` : ''
 export const plate = (project) => {
   const p = homeOf(project)
   return p ? house(p) : `<canvas class="house" data-template-art="cottage" aria-hidden="true"></canvas>`
 }
 // Shown at 1x or exactly half, so that blocks never smear. Lettering is left out at half size.
+function draw(node, pictures, scale = 1) {
+  node.width = Math.round(pictures.reduce((sum, p) => sum + p.w, 0) * scale)
+  node.height = Math.round(Math.max(...pictures.map((p) => p.h)) * scale)
+  const ctx = node.getContext('2d')
+  ctx.imageSmoothingEnabled = false
+  let x = 0
+  for (const p of pictures) {
+    ctx.drawImage(night() ? p.night : p.day, x, node.height - p.h * scale, p.w * scale, p.h * scale)
+    x += p.w * scale
+  }
+}
 function fit(node, plan) {
   const tiny = node.classList.contains('tiny')
+  if (tiny && plan.scene === 'hub') {
+    const team = plan.models.slice(0, 2)
+    for (const id of team) if (!cast.has(id)) cast.set(id, mascot(id))
+    if (team.length) return draw(node, team.map((id) => cast.get(id)))
+  }
   const [wide, high] = tiny ? [64, 48] : node.closest('.door-plate') ? [180, 92] : [148, 104]
   const lean = { ...plan, extras: (plan.extras || []).filter((e) => !SIDE.includes(e)) }
   const whole = [plan, lean].map((p) => artOf({ plan: p })).find((p) => p.w <= wide && p.h <= high)
   const picture = whole || artOf({ plan: { ...lean, sign: { text: '' }, floors: Math.min(lean.floors ?? 1, tiny ? 3 : 6) } })
-  const scale = whole ? 1 : 0.5
-  const w = Math.round(picture.w * scale),
-    hgt = Math.round(picture.h * scale)
-  node.width = w
-  node.height = hgt
-  const ctx = node.getContext('2d')
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(night() ? picture.night : picture.day, 0, 0, w, hgt)
+  draw(node, [picture], whole ? 1 : 0.5)
 }
 export function decorate(root = main) {
   if (!S.town) return
@@ -739,6 +817,11 @@ export function decorate(root = main) {
     if (p) fit(node, planOf(p))
   }
   for (const node of all('canvas[data-template-art]', root)) fit(node, planOf({ plan: { template: node.dataset.templateArt } }))
+  for (const node of all('canvas[data-mascot]', root)) {
+    const picture = cast.get(node.dataset.mascot) || mascot(node.dataset.mascot)
+    cast.set(node.dataset.mascot, picture)
+    draw(node, [picture])
+  }
   const cover = $('canvas.landscape', root)
   if (cover) panorama(cover)
 }

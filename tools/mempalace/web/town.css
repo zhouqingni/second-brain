@@ -13,8 +13,65 @@ body[data-view='town'] #foot {
 .town {
   position: absolute;
   inset: 0;
+  display: flex;
   overflow: hidden;
   background: #4a929b;
+}
+.town-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.town-dock {
+  flex: none;
+  width: 350px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border-left: 3px solid var(--rule);
+  padding: 18px 18px 28px;
+}
+.no-dock .town-dock,
+.is-building .town-dock,
+.town.is-building .town-tools [data-town='dock'] {
+  display: none;
+}
+.town-crew {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 10px 3px;
+}
+.town-crew button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 66px;
+  padding: 6px 2px;
+  font-size: 12px;
+  line-height: 1.3;
+  background: var(--soft);
+  color: var(--quiet);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.town-crew button[aria-pressed='true'] {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--green2);
+}
+.town-crew button[aria-pressed='false'] canvas {
+  opacity: 0.45;
+}
+.town-crew canvas {
+  image-rendering: pixelated;
+}
+.town-jobs {
+  list-style: none;
+  padding: 0;
 }
 #town-map {
   display: block;
@@ -322,6 +379,16 @@ body[data-view='town'] #foot {
 @media (max-width: 760px) {
   body[data-view='town'] {
     height: calc(100svh - 0px);
+  }
+  .town {
+    flex-direction: column;
+  }
+  .town-dock {
+    width: auto;
+    height: 44%;
+    border: 0;
+    border-top: 3px solid var(--rule);
+    padding: 12px 14px 80px;
   }
   .town-name {
     left: 12px;

@@ -13,6 +13,8 @@ from desk import EditConflict, install_file, safe_child
 FILE = "town.json"
 LIMIT = 512 * 1024
 PLANS = Path(__file__).resolve().parent / "web" / "town-plans.json"
+MODELS = PLANS.with_name("models.json")
+SCENES = ("hub", "fountain")
 WORLD = (1440, 900)
 VIEWS = ("home", "inbox", "review", "library", "notes", "timeline")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -86,6 +88,20 @@ def templates():
     return json.loads(PLANS.read_text(encoding="utf-8"))
 
 
+def models():
+    """The AI models that can stand at the hub, drawn as small bitmaps."""
+    return json.loads(MODELS.read_text(encoding="utf-8"))
+
+
+def check_models(value, where):
+    if not isinstance(value, list) or len(value) > 8:
+        fail(where, "最多选 8 个模型")
+    for item in value:
+        choice(item, where, tuple(models()))
+    if len(set(value)) != len(value):
+        fail(where, "同一个模型只写一次")
+
+
 def check_part(part, where):
     if not isinstance(part, dict) or part.get("type") not in PARTS:
         fail(where, "type 可选 " + "、".join(PARTS))
@@ -143,11 +159,11 @@ def check_plan(plan, where, known):
         plan,
         where,
         "template w h floors storey wall gable base base_texture texture roof windows door sign extras parts "
-        "bare headroom".split(),
+        "bare headroom scene models".split(),
     )
     if "template" in plan:
         choice(plan["template"], where + ".template", known)
-    elif "w" not in plan:
+    elif "w" not in plan and "scene" not in plan:
         fail(where, "请选样板 template，或至少写宽度 w")
     for name, low, high in (
         ("w", 40, 240),
@@ -164,6 +180,10 @@ def check_plan(plan, where, known):
     for name in ("texture", "base_texture"):
         if name in plan:
             choice(plan[name], where + "." + name, TEXTURES)
+    if "scene" in plan:
+        choice(plan["scene"], where + ".scene", SCENES)
+    if "models" in plan:
+        check_models(plan["models"], where + ".models")
     if "bare" in plan and not isinstance(plan["bare"], bool):
         fail(where + ".bare", "需要 true 或 false")
     for name, value in keys(plan.get("roof", {}), where + ".roof", ("type", "color", "h")).items():
@@ -281,18 +301,19 @@ def check(town):
 
 # The public buildings open the desk's own pages. They can be moved or stored like any other.
 PUBLIC = [
-    ("square", "钟楼", "home", "clocktower", 760, 470),
+    ("square", "中台", "home", "hub", 760, 470),
     ("post-office", "邮局", "inbox", "post", 600, 400),
     ("newsstand", "报亭", "review", "kiosk", 912, 424),
     ("library", "图书馆", "library", "library", 780, 270),
-    ("notice-board", "公告板", "notes", "board", 648, 552),
+    ("notice-board", "公告板", "notes", "board", 640, 568),
     ("station", "车站", "timeline", "station", 936, 612),
+    ("fountain", "喷水池", "", "fountain", 760, 528),
 ]
 
 
 def starter(name="小镇", places=()):
     public = [
-        {"id": i, "name": n, "opens": o, "plan": {"template": t}, "x": x, "y": y}
+        {"id": i, "name": n, "opens": o or None, "plan": {"template": t}, "x": x, "y": y}
         for i, n, o, t, x, y in PUBLIC
     ]
     return check({"version": 1, "name": name, "seed": 7, "places": [*public, *places]})
@@ -335,7 +356,7 @@ def save(root, town, raw):
 
 def snapshot(root):
     town, revision, _ = load(root)
-    return {"town": town, "revision": revision, "templates": templates()}
+    return {"town": town, "revision": revision, "templates": templates(), "models": models()}
 
 
 def house(town, project, place_id):
@@ -409,6 +430,7 @@ USAGE = """小镇的楼写在个人库的 town.json，图纸是数据，不是�
   town put <文件.json>      加入或更新一栋楼，也可以是一组楼。没写位置会自动找空地
   town house <项目> <楼>    让项目搬进某栋楼
   town store <楼>           把楼收进仓库，项目和数据都保留
+  town models [编号 …]      列出能站在中台的 AI 模型，或选定用哪几个（最多 8 个）
 """
 
 
@@ -483,5 +505,21 @@ def command(root, library, args):
         _, revision, _ = load(root)
         update(root, {"op": "store", "revision": revision, "id": rest[0]})
         return dump({"stored": rest[0]})
+    if name == "models":
+        known = models()
+        town, revision, _ = load(root)
+        full = templates()
+        hub = next(
+            (p for p in town["places"] if (p["plan"].get("scene") or full.get(p["plan"].get("template"), {}).get("plan", {}).get("scene")) == "hub"),
+            None,
+        )
+        if rest:
+            check_models(rest, "models")
+            if not hub:
+                raise ValueError("镇上还没有中台，先在建造里放一座。")
+            hub["plan"]["models"] = rest
+            update(root, {"op": "save", "revision": revision, "place": hub})
+        chosen = hub and hub["plan"].get("models", full["hub"]["plan"]["models"])
+        return dump({"models": {k: v["name"] for k, v in known.items()}, "chosen": chosen or []})
     print(USAGE)
     return 0 if name in ("help", "-h", "--help") else 2

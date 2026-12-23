@@ -209,34 +209,6 @@ body[data-view='note'] .wrap {
   margin-inline: auto;
   width: 100%;
 }
-.project-plan {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  background: var(--tint);
-  padding: 18px 23px;
-  border-radius: 11px;
-}
-.project-plan div > span {
-  font-size: 12px;
-  color: var(--green);
-  letter-spacing: 0.09em;
-  font-weight: 600;
-}
-.project-plan p {
-  font-size: 15px;
-  line-height: 1.75;
-  margin: 4px 0 7px;
-  text-wrap: pretty;
-}
-.project-plan .text-btn,
-.project-plan .go {
-  font-size: 13px;
-}
-.project-plan .actions {
-  column-gap: 20px;
-  flex-wrap: wrap;
-}
 .prose {
   font: 400 var(--size) / 1.95 var(--reading);
   color: var(--ink);
@@ -670,13 +642,6 @@ dialog.drawer {
   .end-mark {
     margin-top: 30px;
   }
-  .project-plan {
-    padding: 15px;
-    gap: 13px;
-  }
-  .project-plan svg.art {
-    width: 55px;
-  }
   .pocket-head {
     padding-inline: 16px;
     gap: 5px;
@@ -688,9 +653,6 @@ dialog.drawer {
   }
   .title-block h1 {
     font-size: 26px;
-  }
-  .project-plan svg.art {
-    display: none;
   }
   .pocket-head {
     gap: 2px;

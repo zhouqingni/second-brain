@@ -102,6 +102,7 @@ def audit(root: Path, output: Path, *, private=False):
                 or not info.get("next_step")
             ):
                 problems.append(f"请核对项目编号、摘要和下一步 {title}")
+            problems.extend(f"{title}：{issue}" for issue in info.get("step_issues", []))
             projects.add(key)
     for r in records:
         if r["room"] == "decisions" and (

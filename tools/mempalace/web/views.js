@@ -24,7 +24,6 @@ import {
   dueNow,
   openTasks,
   projectName,
-  projectStep,
   relatedNotes,
   dateOffset,
   dayDiff,
@@ -38,12 +37,12 @@ import {
   tabs,
   unquote,
 } from './ui.js'
-import { plate, townLink } from './town.js'
+import { placeLink, townLink } from './town.js'
+import { cards, dayOf, dayList, days, onDesk, whereOf } from './board.js'
 import { storyTarget, followButton, watchList, watchRail } from './following.js'
 
 const dayStamp = (day) => `<time datetime="${h(day)}">${fmt(day)}</time>`
 const byType = (role) => S.items.filter((i) => i.role === role)
-const priority = (item) => S.home.events.find((e) => e.project === item.project)?.day || ''
 const byDate = (a, b) => (b.date || '').localeCompare(a.date || '')
 export function concise(item) {
   let s = (item.snippet || item.summary || '').replace(/^\s*AI HOT (?:每日日报|每日早报|日报)[｜ ·\d-]+/, '')
@@ -129,29 +128,6 @@ export function cover() {
     </div>
   </section>`
 }
-function projectRow(item) {
-  const event = priority(item),
-    { active, completed, state, text } = projectStep(item)
-  const control = active
-    ? action('done', '完成待办', 'check', 'small-btn active-task', 16, `data-id="${active.id}"`)
-    : action(
-        'make-task',
-        completed ? '写下一步' : '把下一步加入待办',
-        'task',
-        'small-btn',
-        18,
-        `data-page="${h(item.vault_path)}" ${completed ? 'data-next' : ''}`
-      )
-  return `<div class="project-row">
-    <a class="project-link" href="${pageLink(item.vault_path)}">
-      ${plate(item.project)}
-      <div><div class="project-name"><h3>${h(item.title)}</h3>
-        ${event ? `<time title="最近记录于 ${fmt(event)}">${short(event)}</time>` : ''}</div>
-        <p>${active || completed ? `<span class="small-label">${state}</span>` : ''}${h(text)}</p></div>
-    </a>
-    ${S.desk.readOnly ? '' : control}
-  </div>`
-}
 function latest() {
   const issue = S.home.latest[0]
   if (!issue) return empty('还没有日报。')
@@ -174,14 +150,12 @@ function latest() {
   </section>`
 }
 function attention() {
-  const pending = openTasks(),
-    due = dueNow()
+  const due = dueNow()
   const last = S.desk.history[0]?.touched
   const missed =
     last && dayDiff(last) > 2 ? byType('daily').filter((i) => i.date > last.slice(0, 10)).length : 0
-  if (!pending.length && !due.length && !missed) return ''
+  if (!due.length && !missed) return ''
   return `<section class="attention" aria-label="今天可以处理">
-    ${pending.length ? `<a href="${h(route('notes', { kind: '待办', done: 'no' }))}">${icon('check', 16)}${pending.length} 项待办<span>${h(clip(pending[0].text, 36))}</span>${icon('right', 14)}</a>` : ''}
     ${due.length ? `<a href="#library?role=due">${icon('clock', 16)}${due.length} 篇到期重读${icon('right', 14)}</a>` : ''}
     ${missed ? `<a href="#review?days=30">${icon('daily', 16)}上次阅读后新增 ${missed} 期日报${icon('right', 14)}</a>` : ''}
   </section>`
@@ -251,13 +225,12 @@ function rhythm(end = S.home.today, days = 30) {
     <span>按资料可查日期</span><time>${short(end)}</time></div></div>`
 }
 export function home() {
-  const projects = S.home.projects.slice().sort((a, b) => priority(b).localeCompare(priority(a)))
   return `<div class="front"><div id="cover">${cover()}</div>${attention()}
     <div class="spread">
       <div class="column">
-        <section>${heading('我的项目', go('#library?role=project', '全部项目'), counter(projects.length))}
-          <div class="projects">${projects.slice(0, 4).map(projectRow).join('') || empty('没有已登记的项目。')}</div>
-        </section>
+        ${onDesk()}
+        <section>${heading('我的项目', go('#projects', '全部项目'), counter(S.home.projects.length))}${cards(4)}</section>
+        ${days(3)}
         ${decisions()}
       </div>
       <div class="column"><div>${latest()}</div>
@@ -438,14 +411,17 @@ const kindIcons = { 想法: 'edit', 修正: 'decision', 待办: 'check', 问题:
 export function noteCard(n, compact = false) {
   const item = S.cards.get(n.source)
   const url = item ? (n.quote ? route('note', { p: n.source, jot: n.id }) : linkFor(n.source, n.anchor)) : ''
+  const job = n.kind === '待办'
   const context = [
     n.kind,
+    n.who,
     n.project ? projectName(n.project) : '',
     when(n.created) + ' ' + n.created.slice(11, 16),
   ].filter(Boolean)
-  const toggler = action(
+  // On a to-do a tick means "worked on it today", so finishing gets words instead of a box.
+  const toggler = job ? '' : action(
     'done',
-    n.done ? '移回待处理' : n.kind === '待办' ? '标为完成' : '标为已整理',
+    n.done ? '移回待处理' : '标为已整理',
     'check',
     n.done ? 'checked' : '',
     15,
@@ -454,7 +430,7 @@ export function noteCard(n, compact = false) {
   return `<article class="jot ${n.done ? 'done' : ''}" id="j${h(n.id)}">
     <div class="meta">${icon(kindIcons[n.kind], 15)}
       ${context.map((c) => `<span>${h(c)}</span>`).join('')}
-      ${townLink(n.project)}
+      ${job ? placeLink(whereOf(n)) : townLink(n.project)}
       ${n.done ? `<span>${n.kind === '待办' ? '已完成' : '已整理'}</span>` : ''}
       ${S.desk.readOnly ? '' : toggler}
     </div>
@@ -465,6 +441,7 @@ export function noteCard(n, compact = false) {
       compact
         ? go(route('notes', { id: n.id }), '查看手记')
         : `<div class="actions">
+      ${n.kind === '待办' ? `<button class="text-btn" type="button" data-act="job-open" data-id="${n.id}">${icon('flag', 15)}做到哪</button>${S.desk.readOnly ? '' : `<button class="text-btn" type="button" data-act="job-finish" data-id="${n.id}">${icon('check', 15)}${n.done ? '放回手上' : '做完了'}</button>`}` : ''}
       ${n.revision && !S.desk.readOnly ? `<button class="text-btn" type="button" data-act="edit-note" data-id="${n.id}">${icon('edit', 15)}修改文字</button>` : ''}
       ${go(obsidian(n.path), '在 Obsidian 打开', 'external')}</div>`
     }</div>
@@ -562,6 +539,7 @@ export async function timeline(params) {
     `<select aria-label="${name}" name="${key}">${option('', name, '')}${options.map(([v, t]) => option(v, t, selected)).join('')}</select>`
   const events = response.events.filter((e) => !day || e.known === end)
   const issue = day && !project && !kind ? byType('daily').find((i) => i.date === end) : null
+  const worked = day && !kind ? dayOf(end, project).length : 0
   const jots =
     day && !kind
       ? S.desk.notes.filter((n) => n.created.startsWith(end) && (!project || n.project === project))
@@ -600,7 +578,8 @@ export async function timeline(params) {
     }
     ${issue ? entry(issue) : ''}
     ${jots.map((n) => noteCard(n, true)).join('')}
-    ${events.length || (!issue && !jots.length) ? eventList(events) : ''}
+    ${worked ? `<section class="job-days"><h3>${end === S.home.today ? '今天' : '这天'}做的</h3>${dayList(end, project)}</section>` : ''}
+    ${events.length || (!issue && !jots.length && !worked) ? eventList(events) : ''}
     ${response.events.length >= 500 ? '<p class="hint">最多显示 500 条，可缩小日期范围。</p>' : ''}
     </div>`
 }

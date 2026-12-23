@@ -30,6 +30,7 @@ USAGE = """Second Brain · 在知识库根目录使用 ./brain <命令>
   read <页面名或 wiki 路径>        阅读正文与来源
   home | wake_up | status         查看项目、近况和维护情况
   resume <项目编号> [--as-of YYYY-MM-DD]
+  board [项目编号]                各项目做到哪、手上的活
   timeline [--project 编号] [--as-of YYYY-MM-DD] [--since YYYY-MM-DD]
   review [--days 7|30] [--end YYYY-MM-DD]
   kg_query <页面>                 查看关联
@@ -199,6 +200,10 @@ def main():
         return command(ROOT, lib, rest)
     if cmd == "town":
         from town import command
+
+        return command(ROOT, lib, rest)
+    if cmd == "board":
+        from progress import command
 
         return command(ROOT, lib, rest)
     if cmd == "serve":

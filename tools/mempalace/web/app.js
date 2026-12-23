@@ -30,6 +30,7 @@ import { useVault } from './reading.js'
 import * as reader from './reader.js'
 import * as panels from './panels.js'
 import * as town from './town.js'
+import * as board from './board.js'
 // A still-running older service need not provide any inbox resources.
 const inbox = personal ? await import('./inbox.js') : null
 const restricted = () =>
@@ -46,12 +47,14 @@ const screens = {
   review,
   note: reader.render,
   town: town.screen,
+  projects: board.projects,
 }
 const media = matchMedia('(prefers-color-scheme: dark)')
 const navigation = [
   ...(personal ? [['inbox', '汇总', 'inbox']] : []),
   ['home', '书桌', 'home'],
   ['town', '小镇', 'town'],
+  ['projects', '项目', 'project'],
   ['library', '知识库', 'library'],
   ['timeline', '时间线', 'timeline'],
   ['review', '日报', 'daily'],
@@ -76,6 +79,7 @@ function preferences() {
   root.style.setProperty('--size', prefs.size + 'px')
   root.style.setProperty('--reading', prefs.font === 'serif' ? 'var(--serif)' : 'var(--sans)')
 }
+const projectPage = () => S.route.view === 'note' && S.cards.get(S.route.params.p)?.role === 'project'
 function chrome() {
   const { private: secret, built } = S.home
   const { readOnly } = S.desk
@@ -83,7 +87,9 @@ function chrome() {
     S.route.view === 'chats'
       ? 'inbox'
       : ['note', 'search'].includes(S.route.view)
-        ? 'library'
+        ? projectPage()
+          ? 'projects'
+          : 'library'
         : S.route.view
   const night = document.documentElement.dataset.theme === 'night'
   const startsWithInbox = personal && S.desk.preferences.startInbox
@@ -185,6 +191,7 @@ async function draw({ reload = false, stay = false, changed = false } = {}) {
     town.signpost(view)
     town.mount(view, stay, params)
     town.decorate()
+    if (view === 'note') board.plant()
     if (view === 'review') filterStories()
     if (restore?.details) all('details', main).forEach((d, n) => (d.open = restore.details[n] ?? d.open))
     const title =
@@ -306,7 +313,8 @@ async function changePreferences(data) {
 }
 async function changed() {
   all('[data-act=save]').forEach((el) => (el.outerHTML = saveButton(el.dataset.page)))
-  if (S.route.view === 'note') reader.refresh()
+  if (S.route.view === 'town') town.sync()
+  else if (S.route.view === 'note') reader.refresh()
   else await draw({ stay: true, changed: true })
   panels.syncSettings()
 }
@@ -388,6 +396,7 @@ async function act(btn) {
     }
     return
   }
+  if (act.startsWith('job-')) return board.handle(btn)
   if (act === 'back') return S.back ? history.back() : (location.hash = 'home')
   if (reader.handle(btn)) return
   return panels.handle(btn)
@@ -514,7 +523,7 @@ window.addEventListener('desk-command', async (event) => {
     $('#memo')?.focus()
     return
   }
-  if (['home', 'town', 'timeline', 'library', 'review', 'notes', 'saved'].includes(cmd)) {
+  if (['home', 'town', 'projects', 'timeline', 'library', 'review', 'notes', 'saved'].includes(cmd)) {
     panels.close()
     location.hash = cmd === 'saved' ? 'library?role=saved' : cmd
   }
@@ -533,6 +542,7 @@ window.addEventListener('desk-command', async (event) => {
   }
 })
 panels.setup({ changePreferences, changed })
+board.setup({ changed })
 reader.setup({ panels })
 inbox?.setup({ draw, checkHome })
 draw()

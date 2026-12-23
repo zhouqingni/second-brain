@@ -1,4 +1,6 @@
 {
+  "hub": {"name": "中台", "plan": {"scene": "hub", "wall": "#eae5d6", "roof": {"color": "#2f8a88"}, "models": ["claude", "gpt"]}},
+  "fountain": {"name": "喷水池", "plan": {"scene": "fountain"}},
   "home": {"name": "小楼", "plan": {"w": 84, "floors": 2, "wall": "#f1ead8", "roof": {"type": "gable", "color": "#d9793f", "h": 28}, "windows": {"shape": "square", "n": 2}, "door": {"type": "wood"}, "extras": ["chimney", "bush"]}},
   "cottage": {"name": "木屋", "plan": {"w": 72, "floors": 1, "storey": 30, "wall": "#b98a5e", "texture": "siding", "roof": {"type": "gable", "color": "#5d8250", "h": 28}, "windows": {"shape": "square", "n": 3}, "door": {"type": "wood"}, "extras": ["chimney", "tree"]}},
   "shop": {"name": "商店", "plan": {"w": 92, "floors": 2, "wall": "#ecdcb8", "base": "#c98a5a", "roof": {"type": "flat", "color": "#8a5a3f"}, "windows": {"shape": "square", "n": 3}, "door": {"type": "glass"}, "sign": {"text": "小店"}, "extras": ["awning"]}},

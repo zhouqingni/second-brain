@@ -53,8 +53,16 @@ export function fits(mask, p, box, others = []) {
     return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t
   })
 }
-// First free spot in widening rings, so a new building lands near the square.
+// Free ground behind a tall building still hides whatever is put there.
+const covered = (p, box, others) =>
+  others.some((o) => {
+    const [back, tall, front] = o.y > p.y ? [p, box, o] : [o, o.box, p]
+    const high = front === o ? o.box.h : box.h
+    return Math.abs(o.x - p.x) < (o.box.w + box.w) / 2 && front.y - high < back.y - tall.h * 0.4
+  })
+// First free spot in widening rings, so a new building lands near the square and in sight.
 export function findSpot(mask, box, others, from = { x: W * 0.52, y: H * 0.5 }) {
+  let hidden = null
   for (let ring = 0; ring < 60; ring++) {
     const n = ring ? 6 + ring * 3 : 1
     for (let i = 0; i < n; i++) {
@@ -63,10 +71,12 @@ export function findSpot(mask, box, others, from = { x: W * 0.52, y: H * 0.5 }) 
         x: Math.round((from.x + Math.cos(turn) * ring * 18) / R) * R,
         y: Math.round((from.y + Math.sin(turn) * ring * 13) / R) * R,
       }
-      if (fits(mask, p, box, others)) return p
+      if (!fits(mask, p, box, others)) continue
+      if (!covered(p, box, others)) return p
+      hidden ??= p
     }
   }
-  return null
+  return hidden
 }
 
 // Every road leads to the square. One shortest-path tree over uneven ground merges and bends by itself.
@@ -236,12 +246,15 @@ export function paint(mask, places, hub, paths) {
   const [day, pen] = canvas(W, H)
   pen.drawImage(small, 0, 0, W, H)
   const dot = (x, y, w, h, color) => ((pen.fillStyle = color), pen.fillRect(x, y, w, h))
-  if (hub) square(dot, hub)
+  // The square is wide enough for whatever stands on it.
+  const wide = hub && Math.max(92, Math.round(hub.box.w / 4 + 12) * 2),
+    deep = Math.round(wide * 0.24) * 2
+  if (hub) square(dot, hub, wide, deep)
   for (let i = 0; i < 1700; i++) {
     const x = ((hash(i, 11) * gw) | 0) * C,
       y = ((hash(i, 23) * gh) | 0) * C,
       q = hash(i, 37)
-    if (!free(x, y, 8) || (hub && Math.hypot((x - hub.x) / 110, (y - hub.y) / 58) < 1)) continue
+    if (!free(x, y, 8) || (hub && Math.hypot((x - hub.x) / (wide + 18), (y - hub.y) / (deep + 14)) < 1)) continue
     if (q < 0.74) dot(x, y - 2, 2, 4, '#58793a'), dot(x + 4, y - 2, 2, 4, '#58793a'), dot(x + 2, y, 2, 2, '#58793a')
     else if (noise(x / 30, y / 30 + 9) > 0.52) {
       const c = ['#c3aeea', '#fbf8ea', '#f6be5e', '#f08a78'][((x / 40 + y / 40) | 0) & 3]
@@ -251,13 +264,13 @@ export function paint(mask, places, hub, paths) {
   let dim
   return { day, get night() { return (dim ??= nightOf(day)) }, near, free }
 }
-function square(dot, hub) {
+function square(dot, hub, wide, deep) {
   const X = hub.x & ~1,
     Y = (hub.y - 4) & ~1
-  for (let j = -44; j < 44; j += 2)
-    for (let i = -92; i < 92; i += 2) {
-      const a = (i + 1) / 91,
-        b = (j + 1) / 42,
+  for (let j = -deep; j < deep; j += 2)
+    for (let i = -wide; i < wide; i += 2) {
+      const a = (i + 1) / (wide - 1),
+        b = (j + 1) / (deep - 2),
         r = Math.hypot(a, b)
       if (r > 1) continue
       const wedge = Math.floor((Math.atan2(b, a) / Math.PI / 2 + 1) * 40),

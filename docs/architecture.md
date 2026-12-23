@@ -41,7 +41,7 @@ vault/
 ├── answers/               按需查看的对话结论
 ├── sources.json           可选，本机接入设置
 ├── town.json              小镇的楼、位置和住户
-├── .second-brain/         阅读进度、收藏、偏好、要点和修改前的版本
+├── .second-brain/         阅读进度、收藏、偏好、待办进度、要点和修改前的版本
 └── tmp/mempalace-export/  可重建的索引，包含正文
 ```
 
@@ -103,6 +103,8 @@ milestones:
 ---
 ```
 
+项目走到哪一步写在 `steps` 里，页面据此画进度树，格式见[项目和手上的活](board.md#给-ai-的写法)。
+
 `day` 是发生日，`known` 是这件事何时可被查证。`./brain resume riverside --as-of 2025-04-19` 不应把后来才得知的信息当成当日已知。决策页放到 `wiki/decisions/`，引用同一个项目编号，写明里程碑及证据。可在演示库的 `wiki/` 中查看完整例子。
 
 ## 源码入口
@@ -116,6 +118,7 @@ milestones:
 | 日期归并与首页要点 | [morning.py](../tools/mempalace/morning.py)、[briefing.py](../tools/mempalace/briefing.py) |
 | 按需读取对话 | [local_answers.py](../tools/mempalace/local_answers.py) |
 | 手记与版本冲突 | [desk.py](../tools/mempalace/desk.py) |
+| 进度树和手上的活 | [progress.py](../tools/mempalace/progress.py)、[说明](board.md) |
 | 像素小镇 | [town.py](../tools/mempalace/town.py)、[小镇说明](town.md) |
 | 本机 HTTP、前端和启动器 | [local_server.py](../tools/mempalace/local_server.py)、[web](../tools/mempalace/web/)、[macos](../tools/mempalace/macos/) |
 

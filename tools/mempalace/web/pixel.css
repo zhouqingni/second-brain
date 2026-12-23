@@ -196,7 +196,6 @@ input:not([type='checkbox'], [type='color'], [type='range'], [type='hidden']) {
 /* Cards */
 .cover,
 .period,
-.project-plan,
 .jot,
 dialog,
 #toast,
@@ -267,7 +266,6 @@ dialog,
   border-bottom: 3px solid var(--rule);
 }
 .attention,
-.project-row,
 .decision-line,
 .issue-links a,
 .entry {

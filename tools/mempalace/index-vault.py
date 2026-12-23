@@ -21,6 +21,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalog
+import progress
 
 ALLOWED_STATUS = {"draft", "active", "stale", "superseded", "archived"}
 FRONTMATTER_PATTERN = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
@@ -266,6 +267,11 @@ def load_records(vault_root: Path, wing: str) -> list[NoteRecord]:
             questions=normalize_list(metadata.get("questions")),
             milestones=json.loads(json.dumps(metadata.get("milestones") or [], default=str)),
         )
+        steps, issues = progress.tidy(json.loads(json.dumps(metadata.get("steps"), default=str)))
+        if steps or issues:
+            extra.update(steps=steps, step_issues=issues)
+        if metadata.get("keywords"):
+            extra["keywords"] = normalize_list(metadata["keywords"])
         refs = normalize_list(metadata.get("sources"))
         raw_values = normalize_list(metadata.get("raw_path") or metadata.get("raw"))
         raw = raw_values[0] if len(raw_values) == 1 else None
@@ -714,7 +720,7 @@ def fingerprint(vault_root: Path):
     for path in read_target_files(vault_root):
         h.update(str(path.relative_to(vault_root)).encode())
         h.update(hashlib.sha256(path.read_bytes()).digest())
-    for src in ("index-vault.py", "catalog.py", "semantic.py"):
+    for src in ("index-vault.py", "catalog.py", "semantic.py", "progress.py"):
         h.update(Path(__file__).with_name(src).read_bytes())
     return h.hexdigest()
 
