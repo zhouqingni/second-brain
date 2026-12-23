@@ -6,7 +6,6 @@ import {
   api,
   personal,
   icon,
-  art,
   action,
   roles,
   label,
@@ -272,8 +271,7 @@ function setResults(items, q, role, message = '', noteCount = 0, period = null) 
   </a>`
       )
       .join('') ||
-    art('second-brain', 82) +
-      empty(
+    empty(
         period ? message : !q && role === 'jot' ? '还没有保存过手记。' : '没有找到匹配的内容。',
         latest
           ? go(pageLink(latest.vault_path), '最近一期 · ' + fmt(latest.date))
@@ -498,6 +496,7 @@ function settingsContent() {
       ['serif', '宋体'],
       ['sans', '黑体'],
     ])}
+    ${S.desk.readOnly ? '' : `<div class="pref-row"><span>打开先看小镇</span><button role="switch" aria-label="打开先看小镇" aria-checked="${S.desk.preferences.startTown}" data-act="start-town"><i></i></button></div>`}
     <div class="pref-row"><span>正文字号</span><div class="sizer">
       ${action('smaller', '减小字号', 'minus', '', 16, size <= 16 ? 'disabled' : '')}<output>${size}</output>${action('larger', '增大字号', 'plus', '', 16, size >= 22 ? 'disabled' : '')}</div></div>
     ${
@@ -907,6 +906,7 @@ export async function handle(btn) {
   if (act === 'dismiss') return panel.close()
   if (act === 'set') return changePreferences({ [key]: value })
   if (act === 'record') return changePreferences({ history: !S.desk.preferences.history })
+  if (act === 'start-town') return changePreferences({ startTown: !S.desk.preferences.startTown })
   if (act === 'larger' || act === 'smaller')
     return changePreferences({ size: S.desk.preferences.size + (act === 'larger' ? 1 : -1) })
   if (act === 'clear-history') {

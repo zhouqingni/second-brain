@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="31" fill="#16493f"/>
-  <circle cx="34" cy="19.5" r="8.1" fill="#ff9562"/>
-  <path d="M6 31Q18 30 25 25L34 31Q40 33 45 29L52 26L58 29Q41 30 32 40Q22 33 6 31Z" fill="#ffefd2"/>
-  <g fill="none" stroke="#ffefd2" stroke-width="2.6" stroke-linecap="round">
-    <path d="M8.5 36Q21 37 32 45Q42 36 55.5 34"/>
-    <path d="M12 42Q21.5 43 32 50Q43 42 52 41"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z" fill="#1d4f4a"/>
+  <path d="M6 1h4v1h-4zM5 2h5v1h-5zM5 3h5v1h-5zM6 4h2v1h-2z" fill="#ff9562"/>
+  <path d="M10 2h1v1h-1zM10 3h1v1h-1zM8 4h2v1h-2z" fill="#e2764a"/>
+  <path d="M1 6h6v1h-6zM9 6h6v1h-6zM1 7h1v1h-1zM7 7h2v1h-2zM14 7h1v1h-1zM1 8h1v1h-1zM7 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM7 9h2v1h-2zM14 9h1v1h-1zM1 10h1v1h-1zM7 10h2v1h-2zM14 10h1v1h-1zM1 11h1v1h-1zM7 11h2v1h-2zM14 11h1v1h-1zM2 12h12v1h-12z" fill="#fff3d6"/>
+  <path d="M2 7h5v1h-5zM9 7h5v1h-5zM6 8h1v1h-1zM9 8h1v1h-1zM2 9h5v1h-5zM9 9h5v1h-5zM6 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM2 11h5v1h-5zM9 11h5v1h-5z" fill="#fffbe9"/>
+  <path d="M2 8h4v1h-4zM10 8h4v1h-4zM2 10h4v1h-4zM10 10h3v1h-3z" fill="#8fb8b0"/>
+  <path d="M1 12h1v1h-1zM14 12h1v1h-1zM2 13h12v1h-12z" fill="#2f8380"/>
 </svg>

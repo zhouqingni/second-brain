@@ -24,7 +24,7 @@
   --gap: clamp(24px, 4.5vw, 68px);
   --cover-paper: #f9f0dc;
   --cover-rgb: 249, 240, 220;
-  --hero: url('/day.webp');
+  --hero: none;
   --button: #174d40;
   --button-alt: #246352;
   --button-text: #fffdf4;
@@ -59,7 +59,7 @@
   --highlight: #735322;
   --cover-paper: #0b2827;
   --cover-rgb: 11, 40, 39;
-  --hero: url('/night.webp');
+  --hero: none;
   --shadow: 0 16px 60px #0005, 0 2px 12px #0002;
   --button: #acd8c0;
   --button-alt: #c9ecd5;

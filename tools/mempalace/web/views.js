@@ -3,7 +3,6 @@ import {
   h,
   api,
   icon,
-  art,
   action,
   pageLink,
   linkFor,
@@ -39,6 +38,7 @@ import {
   tabs,
   unquote,
 } from './ui.js'
+import { plate, townLink } from './town.js'
 import { storyTarget, followButton, watchList, watchRail } from './following.js'
 
 const dayStamp = (day) => `<time datetime="${h(day)}">${fmt(day)}</time>`
@@ -116,7 +116,7 @@ export function cover() {
       : concise(item)
   const dt = new Date(S.home.today + 'T12:00:00')
   return `<section class="cover" aria-label="今天的阅读">
-    <div class="landscape" aria-hidden="true"></div>
+    <canvas class="landscape" aria-hidden="true"></canvas>
     <div class="cover-copy">
       <div class="dateline"><b>${h(section)}</b><i></i>${dt.getMonth() + 1} 月 ${dt.getDate()} 日<span>${dt.toLocaleDateString('zh-CN', { weekday: 'long' })}</span></div>
       <h1 data-length="${size > 26 ? 'long' : size > 18 ? 'mid' : 'short'}"><a href="${pageLink(path)}">${pieces ? h(pieces[1]) + '<span>' + h(pieces[2]) + '</span>' : h(title)}</a></h1>
@@ -132,9 +132,6 @@ export function cover() {
 function projectRow(item) {
   const event = priority(item),
     { active, completed, state, text } = projectStep(item)
-  const image = ['field-notes', 'second-brain', 'board-games'].includes(item.project)
-    ? item.project
-    : 'second-brain'
   const control = active
     ? action('done', '完成待办', 'check', 'small-btn active-task', 16, `data-id="${active.id}"`)
     : action(
@@ -147,7 +144,7 @@ function projectRow(item) {
       )
   return `<div class="project-row">
     <a class="project-link" href="${pageLink(item.vault_path)}">
-      ${art(image, 82)}
+      ${plate(item.project)}
       <div><div class="project-name"><h3>${h(item.title)}</h3>
         ${event ? `<time title="最近记录于 ${fmt(event)}">${short(event)}</time>` : ''}</div>
         <p>${active || completed ? `<span class="small-label">${state}</span>` : ''}${h(text)}</p></div>
@@ -340,7 +337,6 @@ function guide() {
       <div class="shelf-intro">
         <div><h2>专题书架</h2>
         <button class="text-btn" data-act="search">${icon('search', 16)}搜索全部 ${S.items.length} 篇笔记 <kbd>⌘ K</kbd></button></div>
-        <svg class="art" viewBox="0 0 300 116" role="presentation" aria-hidden="true"><use href="/art.svg#shelf"/></svg>
       </div>
       ${groups
         .map((group, n) => {
@@ -458,6 +454,7 @@ export function noteCard(n, compact = false) {
   return `<article class="jot ${n.done ? 'done' : ''}" id="j${h(n.id)}">
     <div class="meta">${icon(kindIcons[n.kind], 15)}
       ${context.map((c) => `<span>${h(c)}</span>`).join('')}
+      ${townLink(n.project)}
       ${n.done ? `<span>${n.kind === '待办' ? '已完成' : '已整理'}</span>` : ''}
       ${S.desk.readOnly ? '' : toggler}
     </div>
@@ -533,7 +530,7 @@ export function eventList(events, projectPage = false) {
       (evt) => `<article class="event">
     ${dayStamp(evt.day)}
     <div class="trail">
-      <div class="meta"><strong>${h(evt.kind)}</strong>${projectPage ? '' : `<span>${h(projectName(evt.project))}</span>`}
+      <div class="meta"><strong>${h(evt.kind)}</strong>${projectPage ? '' : `<span>${h(projectName(evt.project))}</span>${townLink(evt.project)}`}
       ${evt.private ? icon('lock', 14) : ''}${evt.known !== evt.day ? `<span>${fmt(evt.known)} 可查</span>` : ''}</div>
       <p>${h(evt.summary)}</p>
       <div class="refs">${evt.evidence ? preview(evt.evidence.split('#')[0], evt.kind === '日记' ? '查看日记' : '核对依据') : '<span>私人依据</span>'}

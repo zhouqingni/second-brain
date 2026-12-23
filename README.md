@@ -2,7 +2,7 @@
   <img src="tools/mempalace/web/mark.svg" alt="" width="64">
   <h1>第二大脑 · Second Brain</h1>
   <p>早晨看一页待办，过几周也能找回当初做决定的依据。</p>
-  <p><a href="#给-ai-助手的操作说明">交给 AI</a>　·　<a href="#三分钟试用">开始试用</a>　·　<a href="docs/architecture.md">架构与数据流</a>　·　<a href="docs/sources.md">接入自己的来源</a>　·　<a href="docs/briefing.md">自动整理要点</a></p>
+  <p><a href="#给-ai-助手的操作说明">交给 AI</a>　·　<a href="#三分钟试用">开始试用</a>　·　<a href="docs/architecture.md">架构与数据流</a>　·　<a href="docs/sources.md">接入自己的来源</a>　·　<a href="docs/briefing.md">自动整理要点</a>　·　<a href="docs/town.md">小镇</a></p>
 </div>
 
 <picture>
@@ -13,6 +13,10 @@
 一个以本地 Markdown 为基础的个人工作台。把散落在不同地方的日报、项目笔记和对话结论放在一起读。笔记可以直接用文本编辑器或 Obsidian 打开，索引由 SQLite 在本机生成。
 
 **Local-first personal knowledge desk.** Read a daily brief, trace decisions to their sources, and resume a project from dated notes. Try `python3 start.py demo` with Python 3.10+. The demo uses fictional data. No account or model key is required. The interface and guides are in Simplified Chinese.
+
+![小镇，楼是打交道的地方，项目住在楼里](docs/town.jpg)
+
+书桌旁边还有一座[像素小镇](docs/town.md)。你打交道的公司、地方和人是楼，项目住在楼里，点开就能看到停在哪、下一步做什么。地图可以拖着逛，楼可以自己搬、加、改、收起来。
 
 ## 给 AI 助手的操作说明
 
@@ -29,6 +33,7 @@
 | 微信群和公众号 | 复用[现有晨报](docs/sources.md#从微信开始)，或用用户已授权的工具整理指定来源 |
 | 邮件、课程和周报 | 连接[已有定时总结](docs/sources.md#复用定时总结)，或让现有助手把结果写到个人库 |
 | 其他 AI 的回答 | [只导入选中的结论](docs/sources.md#手动放入对话结论)，也可自选接入本机 Codex、Claude Code 或 T3 |
+| 像素小镇 | 先问有哪些对象和项目，查外观，再[照图纸盖楼](.agents/skills/second-brain-setup/SKILL.md#建小镇) |
 | 已有知识库 | 先[导入一篇笔记](docs/sources.md#导入已有笔记)，验证能搜到，再按需扩展 |
 
 示例里的六个栏目都是虚构的。切到个人库后，AIHOT 可以匿名获取，其他栏目需要接入自己的来源。用 `python3 start.py sources status` 查看[接入情况](docs/sources.md#核对和断开)。Windows 将 `python3` 换成 `py -3`。
@@ -57,11 +62,12 @@ py -3 start.py demo
 
 AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo briefing status`，核对 `ok`、`current` 为真且 `items` 大于 0。只有远程沙箱时，给出对应系统的本机步骤，说明实际验证范围。不要转发含临时凭据的启动链接。
 
-### 先试这三件事
+### 先试这四件事
 
 1. 在「今日汇总」看第一条。图书馆的邮件和领队的群消息被整理成一次行动，点击底下两个来源可以分别核对。
 2. 打开「书桌」里的「河岸声音地图」。看为什么五站改成三站，再把下一步加入待办。
 3. 搜索「芦苇湾」，阅读原文并写一条随手记。切到「对话结论」，查看两份示例答复。
+4. 走进「小镇」。点城南图书馆，把下一步加入待办，看有人从钟楼走过去。再点「建造」，拖一栋楼试试。
 
 演示库按日期生成在 `.demo/`，里面的文字和截图均为虚构示例。它与个人库分开，试用时不会扫描本机助手的聊天记录。
 
@@ -82,6 +88,7 @@ AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo bri
 ./brain --demo resume field-notes
 ./brain --demo timeline
 ./brain --demo briefing status
+./brain --demo town show
 ./brain --demo check
 ```
 
@@ -99,7 +106,7 @@ AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo bri
 ```sh
 python3 -m pip install -r tools/mempalace/requirements.txt
 python3 -m unittest discover -s tools/mempalace/tests -v
-node --test tools/mempalace/tests/test_web.mjs
+node --test tools/mempalace/tests/test_web.mjs tools/mempalace/tests/test_town.mjs
 ```
 
 建议在独立虚拟环境中运行测试。前端是浏览器原生 ES 模块，无打包步骤，只有前端测试用到 Node.js。欢迎用合成样例提交 Issue 和 PR，避免贴出真实日志、启动链接、私信或带账号信息的截图。

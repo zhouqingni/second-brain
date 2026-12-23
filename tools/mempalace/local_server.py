@@ -21,6 +21,7 @@ import briefing
 import bulletins
 import catalog
 import local_answers
+import town
 from desk import Desk, EditConflict
 from morning import Morning
 
@@ -38,11 +39,13 @@ ASSETS = {
     "/views.js": ("views.js", "text/javascript"),
     "/panels.js": ("panels.js", "text/javascript"),
     "/reader.js": ("reader.js", "text/javascript"),
-    "/day.webp": ("day.webp", "image/webp"),
-    "/night.webp": ("night.webp", "image/webp"),
-    "/art.svg": ("art.svg", "image/svg+xml"),
     "/reader.css": ("reader.css", "text/css"),
     "/panels.css": ("panels.css", "text/css"),
+    "/pixel.css": ("pixel.css", "text/css"),
+    "/pixel.js": ("pixel.js", "text/javascript"),
+    "/land.js": ("land.js", "text/javascript"),
+    "/town.js": ("town.js", "text/javascript"),
+    "/town.css": ("town.css", "text/css"),
 }
 
 
@@ -274,8 +277,12 @@ class Handler(BaseHTTPRequestHandler):
                     with self.server.library.connection() as db:
                         built = catalog.metadata(db)["built"]
                     result = {"ok": True, "built": built, "today": dt.date.today().isoformat()}
+                elif parsed.path == "/api/desk/town":
+                    result = town.update(self.server.desk.root, data)
                 else:
                     result = self.server.desk.update(parsed.path.split("/")[-1], data)
+            elif parsed.path == "/api/town":
+                result = town.snapshot(self.server.desk.root)
             elif parsed.path == "/api/desk":
                 result = self.server.desk.snapshot()
                 result["digest"] = bulletins.digest(

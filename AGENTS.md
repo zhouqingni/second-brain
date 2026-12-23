@@ -6,6 +6,7 @@
 
 - 首次配置或追加来源，按[配置指引](.agents/skills/second-brain-setup/SKILL.md)操作。已明确要做什么就直接进入对应分支。
 - 只想试用时运行 `python3 start.py demo`。Windows 把 `python3` 换成 `py -3`。只想了解设计时读[架构说明](docs/architecture.md)。
+- 建小镇、加楼或改楼，先读[小镇说明](docs/town.md)，再走配置指引里的「建小镇」。楼的外观要有依据，查不到就用样板并说明。
 - [接入来源](docs/sources.md)与[整理要点](docs/briefing.md)分别验证。说明实际读到了哪些栏目、哪一天，以及是否有已启用的定时任务。
 
 ## 数据与开发

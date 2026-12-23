@@ -29,6 +29,7 @@ import { filterStories } from './following.js'
 import { useVault } from './reading.js'
 import * as reader from './reader.js'
 import * as panels from './panels.js'
+import * as town from './town.js'
 // A still-running older service need not provide any inbox resources.
 const inbox = personal ? await import('./inbox.js') : null
 const restricted = () =>
@@ -44,11 +45,13 @@ const screens = {
   timeline,
   review,
   note: reader.render,
+  town: town.screen,
 }
 const media = matchMedia('(prefers-color-scheme: dark)')
 const navigation = [
   ...(personal ? [['inbox', '汇总', 'inbox']] : []),
   ['home', '书桌', 'home'],
+  ['town', '小镇', 'town'],
   ['library', '知识库', 'library'],
   ['timeline', '时间线', 'timeline'],
   ['review', '日报', 'daily'],
@@ -114,7 +117,7 @@ function currentRoute() {
 }
 async function load() {
   if (!unlocked()) throw Error('私人窗口已锁定')
-  const [front, items, desk] = await Promise.all([api('front'), api('pages'), api('desk')])
+  const [front, items, desk] = await Promise.all([api('front'), api('pages'), api('desk'), town.load()])
   useVault(front.vaultName)
   S.home = front
   S.items = items
@@ -147,6 +150,7 @@ async function draw({ reload = false, stay = false, changed = false } = {}) {
     : historyMap.get(history.state?.id)
   const position = leave()
   inbox?.leave(view, stay)
+  town.leave(view)
   if (!stay) panels.close()
   if (!history.state?.id) {
     const id = crypto.randomUUID()
@@ -164,6 +168,10 @@ async function draw({ reload = false, stay = false, changed = false } = {}) {
     if (!S.home || reload) await load()
     else if (!changed) await refreshDesk()
     if (epoch !== S.epoch) return
+    if (!previous && view === 'home' && S.desk.preferences.startTown) {
+      history.replaceState(history.state, '', '#town')
+      return draw()
+    }
     if (!previous && launched && view === 'home' && S.desk.preferences.startInbox) {
       history.replaceState(history.state, '', '#inbox')
       return draw()
@@ -174,6 +182,9 @@ async function draw({ reload = false, stay = false, changed = false } = {}) {
     if (epoch !== S.epoch || S.locked) return
     main.innerHTML = result
     inbox?.mount(view, stay)
+    town.signpost(view)
+    town.mount(view, stay, params)
+    town.decorate()
     if (view === 'review') filterStories()
     if (restore?.details) all('details', main).forEach((d, n) => (d.open = restore.details[n] ?? d.open))
     const title =
@@ -286,6 +297,7 @@ async function changePreferences(data) {
   else await update('settings', data)
   preferences()
   chrome()
+  if ('theme' in data) town.themed()
   if (snap) {
     reader.adjust(snap)
     if ('history' in data) reader.refresh()
@@ -320,7 +332,7 @@ async function act(btn) {
   if (act === 'refresh') return refresh()
   if (act === 'start-inbox') {
     const startInbox = !S.desk.preferences.startInbox
-    await changePreferences({ startInbox })
+    await changePreferences({ startInbox, ...(startInbox ? { startTown: false } : {}) })
     btn.setAttribute('aria-pressed', String(startInbox))
     toast(startInbox ? '下次启动将直接显示私人汇总' : '下次启动先看书桌')
     return
@@ -335,6 +347,7 @@ async function act(btn) {
   if (act === 'rotate') {
     S.cover++
     $('#cover').innerHTML = cover()
+    town.decorate($('#cover'))
     $('#cover [data-act=rotate]')?.focus({ preventScroll: true })
     return
   }
@@ -477,6 +490,7 @@ media.addEventListener('change', () => {
   if (S.desk && !S.locked) {
     preferences()
     chrome()
+    town.themed()
   }
 })
 window.addEventListener('desk-command', async (event) => {
@@ -500,7 +514,7 @@ window.addEventListener('desk-command', async (event) => {
     $('#memo')?.focus()
     return
   }
-  if (['home', 'timeline', 'library', 'review', 'notes', 'saved'].includes(cmd)) {
+  if (['home', 'town', 'timeline', 'library', 'review', 'notes', 'saved'].includes(cmd)) {
     panels.close()
     location.hash = cmd === 'saved' ? 'library?role=saved' : cmd
   }

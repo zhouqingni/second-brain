@@ -29,6 +29,7 @@ import {
   panel,
   heading,
 } from './ui.js'
+import { plate, townLink } from './town.js'
 import { markdown, quoteLocator } from './reading.js'
 import { eventList, noteCard } from './views.js'
 
@@ -140,18 +141,15 @@ function projectPanel(item) {
   if (item.role !== 'project') return ''
   const { active, completed, text, state } = projectStep(item)
   return `<section class="project-plan">
-    ${artwork(item.project)}
+    ${plate(item.project)}
     <div><span>${active ? '正在做' : state}</span>
     <p>${h(text)}</p>
     <div class="actions">
       ${active ? go(route('notes', { id: active.id }), '查看待办') : S.desk.readOnly ? '' : `<button class="text-btn" data-act="make-task" data-page="${h(item.vault_path)}" ${completed ? 'data-next' : ''}>${icon('task', 16)}${completed ? '写下一步' : '加入待办'}</button>`}
       <button class="text-btn" data-act="brief">${icon('source', 15)}项目简报</button>
+      ${townLink(item.project)}
     </div>
     </div></section>`
-}
-function artwork(id) {
-  if (!['second-brain', 'field-notes', 'board-games'].includes(id)) return ''
-  return `<svg class="art" width="73" height="59" viewBox="0 0 100 80" aria-hidden="true"><use href="/art.svg#${id}"/></svg>`
 }
 export function articleMeta(data) {
   return `<div class="meta"><strong>${label(data)}</strong>${data.date ? `<span>${fmt(data.date)}</span>` : ''}

@@ -41,6 +41,7 @@ USAGE = """Second Brain · 在知识库根目录使用 ./brain <命令>
   sources link|unlink <来源>      连接或断开已授权的本机来源
   sources aihot [--day 日期]      获取指定日期的 AIHOT 日报
   sources add <类别> <文件.md>    导入一份报告、对话结论或笔记
+  town show|plans|check|put|house|store    查看和布置小镇
   mcp-server                      只读 stdio 服务
   build                           重建 tmp 中的检索索引
   sync [--check]                  更新或仅检查有标记的导航区块
@@ -194,6 +195,10 @@ def main():
         if lib.private:
             raise ValueError("首页要点不使用私人日记入口。")
         from briefing import command
+
+        return command(ROOT, lib, rest)
+    if cmd == "town":
+        from town import command
 
         return command(ROOT, lib, rest)
     if cmd == "serve":

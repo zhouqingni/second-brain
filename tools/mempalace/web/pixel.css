@@ -1,0 +1,364 @@
+/* Pixel skin. The layout stays in the other style sheets, this file only changes how it looks. */
+@font-face {
+  font-family: 'Desk Pixel';
+  src: local('Fusion Pixel 12px Proportional SC'), local('Fusion Pixel 12px Proportional zh_hans');
+}
+:root {
+  --paper: #eef2e4;
+  --sheet: #f8faf2;
+  --soft: #e1e8d3;
+  --ink: #1f2a2a;
+  --text: #2f3b3a;
+  --quiet: #54615a;
+  --dim: #5c6961;
+  --line: #c9d2bb;
+  --rule: #2c3338;
+  --green: #1d5f60;
+  --green2: #22696a;
+  --accent: #b8431c;
+  --tint: #d3e8e4;
+  --sun: #e2764a;
+  --warm: #fbe3d6;
+  --highlight: #f6dd8a;
+  --button: #bf4820;
+  --button-alt: #a53b17;
+  --button-text: #fffbe9;
+  --hi: #ffffff;
+  --bevel: #d5ddc4;
+  --serif: 'Desk Pixel', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --edge: 0 -3px 0 var(--rule), 0 3px 0 var(--rule), 3px 0 0 var(--rule), -3px 0 0 var(--rule);
+  --box: var(--edge), inset 0 3px 0 var(--hi), inset 0 -3px 0 var(--bevel);
+  --shadow: var(--box);
+}
+:root[data-theme='night'] {
+  --paper: #1a2329;
+  --sheet: #243038;
+  --soft: #2d3b44;
+  --ink: #e8ecdf;
+  --text: #d5dbd0;
+  --quiet: #a5b2ab;
+  --dim: #9aa8a1;
+  --line: #3a4951;
+  --rule: #0b1115;
+  --green: #7fd0c8;
+  --green2: #9adfd6;
+  --accent: #ff9466;
+  --tint: #1f4144;
+  --sun: #ff9466;
+  --warm: #4b2d22;
+  --highlight: #6d5320;
+  --button: #ff9466;
+  --button-alt: #ffb08c;
+  --button-text: #1a2329;
+  --hi: #33434c;
+  --bevel: #19232a;
+}
+/* The long-form serif choice in the settings keeps its own stack. */
+#body-copy,
+.type-sample {
+  --serif: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', STSong, 'Noto Serif CJK SC', Georgia, serif;
+}
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: 0;
+}
+
+/* Header */
+#mast {
+  background: #2c3338;
+  border: 0;
+  color: #eef2e4;
+}
+.brand,
+.brand:hover {
+  color: #eef2e4;
+  letter-spacing: 0;
+}
+#nav a {
+  color: #c3cdc0;
+  padding: 0 4px;
+}
+#nav a:is(:hover, [aria-current]) {
+  color: #ffffff;
+}
+#nav a[aria-current]::after {
+  height: 5px;
+  bottom: 0;
+  background: #e2764a;
+}
+#mast :is(.icon-btn, .text-btn, #find) {
+  color: #c3cdc0;
+}
+#mast .icon-btn:hover {
+  background: #46525a;
+  color: #ffffff;
+}
+#find {
+  background: #1f262b;
+  border: 0;
+}
+#find:hover {
+  background: #46525a;
+  color: #ffffff;
+}
+#find kbd {
+  color: inherit;
+  border-color: #56636b;
+}
+#utilities .has-draft::after {
+  box-shadow: none;
+}
+#measure {
+  background: #e2764a;
+}
+
+/* Raised blocks with cut corners */
+.primary,
+.secondary,
+.cover-actions .icon-btn,
+.town-tools .icon-btn,
+.small-btn,
+.jot .meta .icon-btn,
+.sizer .icon-btn {
+  border: 0;
+  box-shadow: var(--box);
+}
+.primary {
+  --hi: #e98a5e;
+  --bevel: #8f3314;
+}
+[data-theme='night'] .primary {
+  --hi: #ffc0a0;
+  --bevel: #c96237;
+}
+.secondary,
+.cover-actions .icon-btn,
+.small-btn,
+.jot .meta .icon-btn,
+.sizer .icon-btn {
+  background: var(--sheet);
+}
+.primary:active,
+.secondary:active,
+.small-btn:active {
+  transform: translateY(2px);
+  box-shadow: var(--edge), inset 0 3px 0 var(--bevel);
+}
+#utilities .primary {
+  --rule: #14191c;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+}
+kbd {
+  border-width: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+}
+select,
+textarea,
+input:not([type='checkbox'], [type='color'], [type='range'], [type='hidden']) {
+  min-height: 36px;
+}
+.filters select,
+.filter-input,
+.date,
+.dispatch select,
+#follow-form input,
+.town-card :is(select, input:not([type='checkbox'], [type='color'])),
+#inside-search,
+#composer :is(select, textarea) {
+  background: var(--soft);
+  border: 0;
+  box-shadow: var(--edge);
+  padding: 6px 10px;
+  margin: 3px;
+}
+.filter-input input,
+.date input {
+  background: none;
+  box-shadow: none;
+}
+.town-card :is(select, input) {
+  width: auto;
+}
+
+/* Cards */
+.cover,
+.period,
+.project-plan,
+.jot,
+dialog,
+#toast,
+#pocket,
+#selection,
+.excerpt-page,
+.themes details,
+.table-scroll,
+.prose pre,
+#brief-body {
+  border: 0;
+  background: var(--sheet);
+  box-shadow: var(--box);
+}
+.cover {
+  margin: 3px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  background: #86a64d;
+}
+.cover::after {
+  display: none;
+}
+.cover .landscape {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  image-rendering: pixelated;
+}
+.cover-copy {
+  width: min(45%, 500px);
+  margin: 30px;
+  min-height: 0;
+  padding: 24px 28px 26px;
+  background: var(--sheet);
+  box-shadow: var(--box);
+}
+.cover-copy h1,
+.cover-copy h1[data-length] {
+  color: var(--ink);
+  font-size: 27px;
+  line-height: 1.4;
+}
+.cover-copy p {
+  max-width: none;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.dateline,
+.cover-actions .text-btn {
+  color: var(--quiet);
+}
+.dateline b {
+  color: var(--accent);
+}
+.dateline i {
+  height: 3px;
+  background: var(--line);
+}
+.dispatch-heading::before {
+  display: none;
+}
+.dispatch-heading,
+.heading,
+.spread .heading {
+  border-bottom: 3px solid var(--rule);
+}
+.attention,
+.project-row,
+.decision-line,
+.issue-links a,
+.entry {
+  border-bottom-width: 2px;
+}
+.project-link {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+}
+hr {
+  border-top-width: 2px;
+}
+#foot {
+  border-top: 3px solid var(--line);
+}
+mark,
+.watch-rail mark {
+  background: var(--highlight);
+}
+.toc-links > .reading-now {
+  background: var(--tint);
+}
+.themes details {
+  margin: 12px 3px;
+  padding-inline: 18px;
+}
+.trail::before {
+  border: 0;
+  background: var(--accent);
+}
+.rhythm i {
+  background: var(--line);
+}
+meter,
+meter::-webkit-meter-bar {
+  background: var(--line);
+  border: 0;
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--green2);
+}
+meter::-moz-meter-bar {
+  background: var(--green2);
+}
+[role='switch'] i {
+  box-shadow: none;
+}
+.shelf nav a[aria-current],
+.dispatch-rail nav a[aria-current] {
+  background: var(--sheet);
+  box-shadow: var(--box);
+}
+@media (max-width: 760px) {
+  #nav {
+    background: #2c3338;
+    border: 0;
+  }
+  .cover {
+    align-items: flex-end;
+    min-height: 430px;
+  }
+  .cover-copy {
+    width: auto;
+    flex: 1;
+    margin: 14px;
+    padding: 16px 18px 18px;
+  }
+  .cover-copy h1,
+  .cover-copy h1[data-length] {
+    font-size: 21px;
+  }
+  .project-link {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+  .project-link .house {
+    max-width: 90px;
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house {
+    transform: none !important;
+  }
+}
+#toast {
+  color: var(--ink);
+}
+#toast button {
+  color: var(--accent);
+}
+.jot {
+  margin: 14px 3px;
+  padding: 16px 18px;
+}

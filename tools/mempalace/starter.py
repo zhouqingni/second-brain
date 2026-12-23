@@ -21,6 +21,69 @@ def write(root, path, text):
         file.write(text.strip() + "\n")
 
 
+def town_file():
+    """An invented town for the walkthrough."""
+    import json
+
+    from town import starter
+
+    def place(key, name, note, plan, x, y, *projects):
+        data = {"id": key, "name": name, "note": note, "plan": plan, "x": x, "y": y}
+        return {**data, "look": "虚构示例", **({"projects": list(projects)} if projects else {})}
+
+    places = [
+        place(
+            "south-library",
+            "城南图书馆",
+            "活动场地，南门有小厅",
+            {
+                "template": "library",
+                "wall": "#d9a679",
+                "texture": "brick",
+                "roof": {"type": "flat", "color": "#6b4a40", "h": 8},
+                "windows": {"shape": "tall", "n": 6},
+                "sign": {"text": "城南图书馆", "bg": "#2f5f58", "fg": "#fffbe9"},
+                "extras": ["flag", "bike"],
+            },
+            1080,
+            344,
+            "field-notes",
+        ),
+        place(
+            "nature-club",
+            "城南自然社",
+            "一起办散步活动",
+            {"template": "cottage", "sign": {"text": "自然社"}, "storey": 34},
+            544,
+            696,
+            "rainy-day",
+        ),
+        place(
+            "reed-bay",
+            "芦苇湾观鸟屋",
+            "步道的终点",
+            {"template": "hut"},
+            1104,
+            776,
+        ),
+        place(
+            "sound-shop",
+            "石桥录音铺",
+            "借录音机的地方",
+            {
+                "template": "shop",
+                "wall": "#e8ddc4",
+                "base": "#43609a",
+                "sign": {"text": "录音铺", "bg": "#2c3338", "fg": "#ffe9b0"},
+            },
+            248,
+            420,
+        ),
+        place("my-home", "我的家", "", {"template": "home"}, 240, 696),
+    ]
+    return json.dumps(starter("芦苇镇", places), ensure_ascii=False)
+
+
 def create(root, demo=False):
     date = datetime.now(ZONE).date()
     day = date.isoformat()
@@ -113,6 +176,17 @@ def create(root, demo=False):
             ],
         )
         note(
+            "concepts/rainy-day",
+            "雨天活动手册",
+            "下雨时把散步改成室内活动，用录音猜地点。\n\n## 已经有的\n\n三段试走录音，来自[[sources/walk|试走记录]]。",
+            entity_type="project",
+            project="rainy-day",
+            summary="下雨也能办的室内听声活动。",
+            questions=["一段录音放多久合适？"],
+            next_step="挑出三段录音，剪成各一分钟。",
+            sources=[evidence],
+        )
+        note(
             "decisions/short-route",
             "为什么只保留三站",
             "五站试走超过了活动时长。保留三站，让每一站都有安静听一分钟的时间。",
@@ -171,6 +245,7 @@ def create(root, demo=False):
             "answers/codex/怎样做纸质地图.md",
             "先画出三个观察点，再给每一站留一块空白，让读者标注声音。",
         )
+        write(root, "town.json", town_file())
     note("index", "第二大脑", index + "## 日报\n\n" + block("latest-brief"))
     navigation.update(root, quiet=True)
 

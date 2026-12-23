@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
       - run: python -m pip install -r tools/mempalace/requirements.txt
       - run: python -m unittest discover -s tools/mempalace/tests -v
-      - run: node --test tools/mempalace/tests/test_web.mjs
+      - run: node --test tools/mempalace/tests/test_web.mjs tools/mempalace/tests/test_town.mjs
       - run: python start.py --demo check
       - run: python start.py --demo briefing status
       - if: runner.os == 'macOS'

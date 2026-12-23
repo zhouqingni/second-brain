@@ -40,6 +40,7 @@ vault/
 ├── reports/               外部报告
 ├── answers/               按需查看的对话结论
 ├── sources.json           可选，本机接入设置
+├── town.json              小镇的楼、位置和住户
 ├── .second-brain/         阅读进度、收藏、偏好、要点和修改前的版本
 └── tmp/mempalace-export/  可重建的索引，包含正文
 ```
@@ -115,6 +116,7 @@ milestones:
 | 日期归并与首页要点 | [morning.py](../tools/mempalace/morning.py)、[briefing.py](../tools/mempalace/briefing.py) |
 | 按需读取对话 | [local_answers.py](../tools/mempalace/local_answers.py) |
 | 手记与版本冲突 | [desk.py](../tools/mempalace/desk.py) |
+| 像素小镇 | [town.py](../tools/mempalace/town.py)、[小镇说明](town.md) |
 | 本机 HTTP、前端和启动器 | [local_server.py](../tools/mempalace/local_server.py)、[web](../tools/mempalace/web/)、[macos](../tools/mempalace/macos/) |
 
 检索默认用 SQLite FTS5。缺少语义模型时 `check` 会显示提示，全文检索仍可用。若想试本机向量检索，可在独立环境查看 [可选依赖](../tools/mempalace/requirements-semantic.txt) 和 [模型安装器](../tools/mempalace/install-model.py)。模型权重不随仓库发布。使用前请核对模型来源、许可、依赖和当前平台兼容性。

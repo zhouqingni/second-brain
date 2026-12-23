@@ -25,6 +25,7 @@ DEFAULTS = {
     "history": True,
     "following": [],
     "startInbox": True,
+    "startTown": False,
 }
 CHOICES = {
     "theme": ("auto", "paper", "night"),
@@ -32,6 +33,7 @@ CHOICES = {
     "font": ("serif", "sans"),
     "history": (True, False),
     "startInbox": (True, False),
+    "startTown": (True, False),
 }
 KINDS = ("想法", "问题", "摘录", "待办", "修正")
 BODY_MARK = "<!-- desk:body -->"
