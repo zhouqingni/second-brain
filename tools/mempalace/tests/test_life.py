@@ -143,6 +143,17 @@ class LifeTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 assistant.configure(self.root, {"url": url})
 
+    def test_reasoning_is_never_shown_as_the_answer(self):
+        for raw in (
+            "<think>先算一下</think>\n住房最多。",
+            "<thinking_mode>\nhousing\n</thinking_mode>\n\n住房最多。",
+            "先算一下</think>住房最多。",
+            "住房最多。",
+        ):
+            self.assertEqual(assistant.spoken(raw), "住房最多。")
+        with self.assertRaises(ValueError):
+            assistant.spoken("<think>还没想完")
+
     def test_the_assistant_sees_what_was_ticked_and_only_proposes(self):
         rows(self.root, "accounts", {"name": "存折甲", "group": "活钱", "amount": 77})
         rows(self.root, "meds", {"name": "钙片乙", "kind": "保健品"})
@@ -155,7 +166,8 @@ class LifeTest(unittest.TestCase):
                     {"table": "flows", "row": {"day": "2025-03-04", "kind": "出账", "amount": 9}},
                     {"table": "meds", "row": {"name": "没有勾选的表", "kind": "保健品"}},
                 ]
-                text = "记好了格式。\n```board\n" + json.dumps(edit) + "\n```"
+                thought = '<think>\n```board\n[{"table": "flows", "drop": "x"}]\n```\n</think>\n'
+                text = thought + "**记好了**格式。\n```board\n" + json.dumps(edit) + "\n```"
                 reply = json.dumps({"choices": [{"message": {"content": text}}]}).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(reply)))
@@ -178,7 +190,7 @@ class LifeTest(unittest.TestCase):
         self.assertIn("存折甲", sent)
         self.assertNotIn("钙片乙", sent)
         self.assertEqual((len(answer["edits"]), answer["wrong"]), (1, 1))
-        self.assertNotIn("```", answer["answer"])
+        self.assertEqual(answer["answer"], "记好了格式。")
         self.assertEqual(life.load(self.root, "money")[0]["flows"], [])
         life.change(self.root, [answer["edits"][0]["edit"]])
         self.assertEqual(len(life.load(self.root, "money")[0]["flows"]), 1)

@@ -399,9 +399,11 @@ function bubble(item, n) {
       )
       .join('')}</div>`
 }
+// Show the latest question first, so a long answer starts at its beginning.
 const scrollChat = () => {
   const at = $('#life-chat')
-  if (at && chat.length) at.scrollTop = at.scrollHeight
+  const mine = at && all('.life-me', at).at(-1)
+  if (mine) at.scrollTop += mine.getBoundingClientRect().top - at.getBoundingClientRect().top - 4
 }
 const refreshSide = () => {
   const at = $('.life-side')

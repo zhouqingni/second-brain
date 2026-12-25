@@ -812,6 +812,8 @@ function bind() {
   })
 }
 new ResizeObserver(() => view && resize()).observe(main)
+// Painting stops while the page is hidden, so start it again when it comes back.
+document.addEventListener('visibilitychange', () => !document.hidden && redraw())
 
 /* Doors back into town from every other page */
 export const townLink = (project) => placeLink(homeOf(project))
