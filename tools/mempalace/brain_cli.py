@@ -43,6 +43,9 @@ USAGE = """Second Brain · 在知识库根目录使用 ./brain <命令>
   sources aihot [--day 日期]      获取指定日期的 AIHOT 日报
   sources add <类别> <文件.md>    导入一份报告、对话结论或笔记
   town show|plans|check|put|house|store    查看和布置小镇
+  life show                       看板上已经算好的钱和身体
+  life template <文件.xlsx>       生成空白表格
+  life import <文件> [--book money|health] [--rules 规则.json]  导入表格、账单或健康数据
   mcp-server                      只读 stdio 服务
   build                           重建 tmp 中的检索索引
   sync [--check]                  更新或仅检查有标记的导航区块
@@ -153,6 +156,51 @@ def propose(args, library):
         print(text)
 
 
+def life_command(args):
+    import life
+    import mapping
+    import sheets
+
+    parser = argparse.ArgumentParser(prog="./brain life", description="钱和身体的看板")
+    parser.add_argument("what", choices=("show", "template", "import"))
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--book", choices=tuple(life.BOOKS), default="health")
+    parser.add_argument("--rules", help="没见过的格式用这份规则认列名")
+    opt = parser.parse_args(args)
+    if opt.what == "show":
+        shot = life.snapshot(ROOT)
+        shot["health"]["days"] = shot["health"]["days"][-14:]
+        print(json.dumps({k: shot[k] for k in ("today", "money", "health")}, ensure_ascii=False, indent=2))
+        return 0
+    if not opt.file:
+        raise ValueError("请写上文件路径")
+    path = Path(opt.file).expanduser()
+    if opt.what == "template":
+        with path.open("xb") as out:
+            out.write(sheets.write_xlsx({}, [t for t in life.TABLES if t != "worth"]))
+        print("空白表格已生成。填好后运行 ./brain life import")
+        return 0
+    if not path.is_file():
+        raise ValueError("没有找到这个文件")
+    try:
+        if opt.rules:
+            rules = Path(opt.rules).expanduser().read_text(encoding="utf-8")
+            found, skipped = mapping.apply(rules, mapping.load(path), opt.book)
+        else:
+            found, skipped = sheets.read(path)
+    except sheets.Unknown:
+        # An AI in the terminal can answer this itself and run the command again.
+        print(mapping.question(mapping.load(path), opt.book))
+        print("\n这个格式没见过。按上面的要求写一份规则存成 JSON，再加 --rules 运行一次。", file=sys.stderr)
+        return 2
+    added = life.merge(ROOT, found)
+    for name, rows in found.items():
+        print(f"{life.TABLES[name]['title']}　读到 {len(rows)}，新存 {added.get(name, 0)}")
+    if skipped:
+        print(f"跳过 {skipped} 行")
+    return 0
+
+
 def main():
     os.umask(0o077)
     args = sys.argv[1:]
@@ -169,6 +217,8 @@ def main():
     if cmd == "init":
         print(ROOT)
         return 0
+    if cmd == "life":
+        return life_command(rest)
     if cmd == "build":
         if rest:
             raise ValueError("build 不接受路径，请在目标知识库中执行")

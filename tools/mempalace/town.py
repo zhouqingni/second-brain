@@ -16,7 +16,7 @@ PLANS = Path(__file__).resolve().parent / "web" / "town-plans.json"
 MODELS = PLANS.with_name("models.json")
 SCENES = ("hub", "fountain")
 WORLD = (1440, 900)
-VIEWS = ("home", "inbox", "review", "library", "notes", "timeline")
+VIEWS = ("home", "inbox", "review", "library", "notes", "timeline", "life")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
 CONFLICT = "小镇刚被别处改过，未覆盖。请刷新后再试。"
@@ -308,6 +308,7 @@ PUBLIC = [
     ("notice-board", "公告板", "notes", "board", 640, 568),
     ("station", "车站", "timeline", "station", 936, 612),
     ("fountain", "喷水池", "", "fountain", 760, 528),
+    ("ledger-house", "看板楼", "life", "clocktower", 460, 540),
 ]
 
 
@@ -331,7 +332,17 @@ def load(root):
     if not path.is_file() or path.stat().st_size > LIMIT:
         raise ValueError("town.json 过大或不是普通文件，未读取。")
     raw = path.read_bytes()
-    return check(json.loads(raw.decode("utf-8-sig"))), hashlib.sha256(raw).hexdigest(), raw
+    return with_new_doors(check(json.loads(raw.decode("utf-8-sig")))), hashlib.sha256(raw).hexdigest(), raw
+
+
+def with_new_doors(town):
+    """A town drawn before the boards existed gets their building in the store room, off the map."""
+    if len(town["places"]) < 80 and not any(p.get("opens") == "life" for p in town["places"]):
+        key, name, opens, plan, x, y = PUBLIC[-1]
+        if key not in {p["id"] for p in town["places"]}:
+            spot = {"id": key, "name": name, "opens": opens, "plan": {"template": plan}, "x": x, "y": y}
+            town["places"].append({**spot, "stored": True})
+    return town
 
 
 def save(root, town, raw):

@@ -32,6 +32,7 @@ import * as reader from './reader.js'
 import * as panels from './panels.js'
 import * as town from './town.js'
 import * as board from './board.js'
+import * as life from './life.js'
 // A still-running older service need not provide any inbox resources.
 const inbox = personal ? await import('./inbox.js') : null
 const restricted = () =>
@@ -49,6 +50,7 @@ const screens = {
   note: reader.render,
   town: town.screen,
   projects: board.projects,
+  life: life.screen,
 }
 const media = matchMedia('(prefers-color-scheme: dark)')
 const navigation = [
@@ -56,6 +58,7 @@ const navigation = [
   ['home', '书桌', 'home'],
   ['town', '小镇', 'town'],
   ['projects', '项目', 'project'],
+  ['life', '看板', 'chart'],
   ['library', '知识库', 'library'],
   ['timeline', '时间线', 'timeline'],
   ['review', '日报', 'daily'],
@@ -194,6 +197,7 @@ async function draw({ reload = false, stay = false, changed = false } = {}) {
     if (epoch !== S.epoch || S.locked) return
     main.innerHTML = result
     inbox?.mount(view, stay)
+    life.mount(view)
     town.signpost(view)
     town.mount(view, stay, params)
     town.decorate()
@@ -370,6 +374,7 @@ async function act(btn) {
     preferences()
     chrome()
     town.themed()
+    life.themed()
     return panels.syncSettings()
   }
   if (act === 'theme')
@@ -410,6 +415,7 @@ async function act(btn) {
     return
   }
   if (act.startsWith('job-')) return board.handle(btn)
+  if (act.startsWith('life-')) return life.handle(btn)
   if (act === 'back') return S.back ? history.back() : (location.hash = 'home')
   if (reader.handle(btn)) return
   return panels.handle(btn)
@@ -508,6 +514,7 @@ window.addEventListener('pageshow', expired)
 window.addEventListener('focus', () => {
   if (!expired()) checkHome()
 })
+new ResizeObserver(town.horizon).observe($('#vista'))
 media.addEventListener('change', () => {
   if (S.desk && !S.locked) {
     preferences()
@@ -536,7 +543,7 @@ window.addEventListener('desk-command', async (event) => {
     $('#memo')?.focus()
     return
   }
-  if (['home', 'town', 'projects', 'timeline', 'library', 'review', 'notes', 'saved'].includes(cmd)) {
+  if (['home', 'town', 'projects', 'timeline', 'library', 'review', 'notes', 'life', 'saved'].includes(cmd)) {
     panels.close()
     location.hash = cmd === 'saved' ? 'library?role=saved' : cmd
   }

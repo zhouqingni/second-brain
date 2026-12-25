@@ -360,3 +360,8 @@ meter::-moz-meter-bar {
   margin: 14px 3px;
   padding: 16px 18px;
 }
+/* Every icon carries its round twin, see lines.js. */
+.ico .ln,
+#vista {
+  display: none;
+}

@@ -621,4 +621,60 @@ export function swatch(node, look, plan) {
   stamp(ctx, plan, 46, 68, 0.72)
   put(ctx, tree(look, 0, 3), 104, 64)
 }
+/* The edge of the town, seen from its outskirts. Every page ends on it. */
+const EDGE = [
+  [0.09, { template: 'home', floors: 1 }],
+  [0.79, { template: 'library', floors: 2 }],
+]
+export function vista(node, look, planOf) {
+  const w = node.clientWidth,
+    h = node.clientHeight
+  if (!w || !h) return
+  const dpr = window.devicePixelRatio || 1,
+    { grass, lamp: color, snow } = LOOKS[look]
+  node.width = Math.round(w * dpr)
+  node.height = Math.round(h * dpr)
+  const ctx = node.getContext('2d')
+  ctx.scale(dpr, dpr)
+  const hill = (base, swell, step, fill) => {
+    ctx.beginPath()
+    ctx.moveTo(0, h)
+    for (let x = 0; x <= w; x += 8) ctx.lineTo(x, base + Math.sin(x / step) * swell + Math.sin(x / (step * 0.43) + 2) * swell * 0.45)
+    ctx.lineTo(w, h)
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
+  const land = (x) => h - 46 + Math.sin(x / 210) * 7 + Math.sin(x / 90.3 + 2) * 3.15
+  hill(h - 92, 13, 170, shade(grass[3], 0.55))
+  ctx.globalAlpha = 0.45
+  for (let x = 12, i = 0; x < w; x += 22 + hash(i, 5) * 34, i++) put(ctx, tree(look, i % 3, 1.5), x, h - 62 + hash(i, 9) * 12)
+  ctx.globalAlpha = 1
+  const slope = ctx.createLinearGradient(0, h - 60, 0, h)
+  slope.addColorStop(0, tint(grass[1], snow ? 0.2 : 0.04))
+  slope.addColorStop(1, shade(grass[3], 0.4))
+  hill(h - 46, 7, 210, slope)
+  const doors = EDGE.filter(([at]) => w > 700 || at < 0.5).map(([at, plan]) => [at * w, planOf({ plan })])
+  const lights = []
+  for (let x = 26, i = 0; x < w; x += 30 + hash(i, 2) * 74, i++) {
+    if (doors.some(([at]) => Math.abs(at - x) < 78)) continue
+    const y = land(x) + 6 + hash(i, 3) * 12
+    if (i % 4 === 2) {
+      put(ctx, lamp(i % 3, 3), x, y)
+      lights.push([x, y - 28, 62])
+    } else put(ctx, !snow && look === 'moon' && i % 5 === 0 ? cherry(3) : tree(look, i % 3, 3), x, y)
+  }
+  for (const [x, plan] of doors) {
+    stamp(ctx, plan, x, land(x) + 14, 0.8)
+    lights.push([x, land(x) - 6, 110])
+  }
+  ctx.globalCompositeOperation = 'lighter'
+  for (const [x, y, r] of lights) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(${color},.34)`)
+    g.addColorStop(1, `rgba(${color},0)`)
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  ctx.globalCompositeOperation = 'source-over'
+}
 export { crewOf }

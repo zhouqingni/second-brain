@@ -102,10 +102,10 @@
 }
 
 /* Blocks float instead of being cut */
-[data-wear] :is(.primary, .secondary, .small-btn, .town-tools button, #find, .switches button, .town-tray button, .town-crew button, .town-wear button, select, textarea, input:not([type='checkbox'], [type='range'])) {
+[data-wear] :is(.primary, .secondary, .small-btn, .town-tools button, #find, .switches button, .town-tray button, .town-crew button, .town-wear button, .life-seg, .life-seg :is(a, button), select, textarea, input:not([type='checkbox'], [type='range'])) {
   border-radius: 10px;
 }
-[data-wear] :is(.cover, .cover-copy, .period, .jot, dialog, #toast, #pocket, #selection, .excerpt-page, .themes details, .table-scroll, .prose pre, #brief-body, .town-card, .town-name, .shelf nav a, .dispatch-rail nav a, .job-group ul, .pj-jobs ul, .day-rows, .pj, .pj-now) {
+[data-wear] :is(.cover, .cover-copy, .period, .jot, dialog, #toast, #pocket, #selection, .excerpt-page, .themes details, .table-scroll, .prose pre, #brief-body, .town-card, .town-name, .shelf nav a, .dispatch-rail nav a, .job-group ul, .pj-jobs ul, .day-rows, .pj, .pj-now, .life-card, .life-block, .life-empty, .life-side, .life-form, .life-me, .life-they, .life-edit, .life-review, .life-try) {
   border-radius: 16px;
 }
 [data-wear] :is(.primary, .secondary, .small-btn):active {
@@ -140,4 +140,194 @@
 }
 [data-wear] :is(.dispatch-heading, .heading, .spread .heading, .town-card header, #foot) {
   border-width: 1px;
+}
+
+/* Icons, mark and small signs lose their blocks */
+[data-wear] .ico .px {
+  display: none;
+}
+[data-wear] .ico .ln {
+  display: inline;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: auto;
+}
+[data-wear] .ico[width='9'] {
+  width: 13px;
+  height: 13px;
+}
+[data-wear] .brand img {
+  content: url('/mark-lamp.svg');
+  image-rendering: auto;
+}
+[data-wear] :is(.tick, .life-review label, .dispatch-label span, .job-state) {
+  border-radius: 8px;
+}
+[data-wear] .tick {
+  border-radius: 50%;
+}
+[data-wear] .tick.on {
+  background: var(--sun);
+  color: var(--button-text);
+}
+[data-wear] :is(.dots i, .rhythm i, .life-key i, #foot .dot) {
+  border-radius: 6px;
+}
+[data-wear] .dots .here {
+  box-shadow: 0 0 9px var(--sun);
+}
+[data-wear] :is(kbd, .tags a, .town-card .tag, mark) {
+  border-radius: 6px;
+}
+[data-wear] :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--sun);
+}
+[data-wear] :is(meter, .meter) {
+  border-radius: 6px;
+  overflow: hidden;
+}
+[data-wear] .life-chart .trace {
+  fill: none;
+  stroke: var(--in);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px var(--in));
+}
+:root[data-wear] {
+  --digits: var(--serif);
+  scrollbar-color: var(--rule) transparent;
+}
+
+/* The night around the pages */
+[data-wear='wood'] {
+  --sky: #0d2030;
+  --haze: #2f6a48;
+  --spark: #f5efa6;
+  --moonlight: 244, 236, 160;
+}
+[data-wear='ice'] {
+  --sky: #131a38;
+  --haze: #5b78ad;
+  --spark: #ffffff;
+  --moonlight: 206, 230, 255;
+}
+[data-wear='moon'] {
+  --sky: #130d2e;
+  --haze: #6a4a9e;
+  --spark: #f6dcff;
+  --moonlight: 226, 190, 255;
+}
+[data-wear] body::before,
+[data-wear] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-wear] body::before {
+  background:
+    radial-gradient(circle at 88% 13%, rgba(var(--moonlight), 0.2), transparent 330px),
+    radial-gradient(ellipse 90% 46% at 50% 108%, color-mix(in srgb, var(--haze) 62%, transparent), transparent),
+    linear-gradient(var(--sky), var(--paper) 62%);
+}
+[data-wear] body::after {
+  inset: -600px 0 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, var(--spark) 1.2px, transparent 1.9px),
+    radial-gradient(circle, var(--spark) 0.8px, transparent 1.3px),
+    radial-gradient(circle, var(--spark) 0.8px, transparent 1.3px),
+    radial-gradient(circle, var(--spark) 0.8px, transparent 1.3px),
+    radial-gradient(circle, var(--spark) 1px, transparent 1.6px),
+    radial-gradient(circle, var(--spark) 1.7px, transparent 2.7px),
+    radial-gradient(circle, var(--spark) 1px, transparent 1.6px),
+    radial-gradient(circle, var(--spark) 1.7px, transparent 2.7px),
+    radial-gradient(circle, var(--spark) 0.8px, transparent 1.3px);
+  background-size: 311px 600px, 373px 600px, 421px 600px, 467px 600px, 523px 600px, 587px 600px, 641px 600px, 701px 600px, 797px 600px;
+  background-position: 77px 404px, 37px 548px, 187px 596px, 465px 519px, 38px 88px, 428px 71px, 92px 564px, 60px 579px, 228px 596px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-wear='ice'] body::after {
+    animation: snowfall 48s linear infinite;
+  }
+  [data-wear='wood'] body::after,
+  [data-wear='moon'] body::after {
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes snowfall {
+  to {
+    transform: translateY(600px);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+[data-wear] body:is([data-view='town'], [data-view='note'])::after {
+  display: none;
+}
+[data-wear] body:not([data-view='town']) #vista {
+  display: block;
+  width: 100%;
+  height: 190px;
+  margin-top: auto;
+  flex: none;
+}
+[data-wear] body:not([data-view='town']) #foot {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding-inline: max(20px, calc((100vw - var(--wrap)) / 2));
+  border: 0;
+  background: var(--mast);
+}
+
+/* Lamplight on the things you can press */
+[data-wear] :is(.primary, .life-seg [aria-current], .life-seg [aria-pressed='true'], .town-tools [aria-pressed='true']) {
+  background-image: linear-gradient(var(--button-alt), var(--button));
+}
+[data-wear] .primary {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 3px 20px rgba(var(--moonlight), 0.24);
+}
+[data-wear] :is(.life-card, .life-block, .life-side, .pj, .job-group ul, .pj-jobs ul, .day-rows, .jot, .town-card, dialog) {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 90px);
+}
+[data-wear] :is(.shelf nav a, .dispatch-rail nav a)[aria-current] {
+  box-shadow: var(--edge), 0 0 22px rgba(var(--moonlight), 0.14);
+}
+[data-wear] #content h1 {
+  text-shadow: 0 0 26px rgba(var(--moonlight), 0.42);
+}
+[data-wear] :is(.house, .landscape) {
+  filter: none;
+}
+[data-wear] .soil {
+  height: 30px;
+  border: 0;
+  border-radius: 50% 50% 0 0 / 14px 14px 0 0;
+  background: linear-gradient(var(--haze), transparent);
+}
+[data-wear] .node {
+  border-radius: 14px;
+}
+@media (max-width: 760px) {
+  [data-wear] body:not([data-view='town']) #vista {
+    height: 140px;
+  }
+}
+@media print {
+  [data-wear] body::before,
+  [data-wear] body::after,
+  #vista {
+    display: none !important;
+  }
 }

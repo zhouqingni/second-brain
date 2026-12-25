@@ -271,8 +271,134 @@ def create(root, demo=False):
             "先画出三个观察点，再给每一站留一块空白，让读者标注声音。",
         )
         write(root, "town.json", town_file())
+        demo_life(root, date)
     note("index", "第二大脑", index + "## 日报\n\n" + block("latest-brief"))
     navigation.update(root, quiet=True)
+
+
+def demo_life(root, date):
+    """An invented person's year of money and health, the same on every run of the same day."""
+    import random
+
+    import life
+
+    dice = random.Random(20250401)
+    months = [date.replace(day=1)]
+    while len(months) < 12:
+        months.append((months[-1] - timedelta(days=1)).replace(day=1))
+    months.reverse()
+
+    def rows(table, *items):
+        keys = [f["key"] for f in life.TABLES[table]["fields"]]
+        return {table: [life.clean(table, dict(zip(keys, item))) for item in items]}
+
+    def ago(days):
+        return (date - timedelta(days=days)).isoformat()
+
+    flows = []
+    habits = [
+        ("餐饮", 24, 14, 62, ("午饭", "买菜", "咖啡", "和朋友吃饭")),
+        ("交通", 9, 3, 28, ("地铁", "公交", "打车")),
+        ("购物", 3, 39, 320, ("日用品", "衣服", "铅笔和纸")),
+        ("娱乐", 2, 30, 120, ("电影", "展览")),
+        ("学习", 1, 45, 160, ("书", "录音课")),
+    ]
+    for first in months:
+        last = min(date, (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)).day
+        start = first.isoformat()
+        flows.append((start, "出账", 2600, "住房", "房租"))
+        for when, *flow in (
+            (3, "出账", dice.randint(120, 240), "住房", "水电"),
+            (10, "进账", 9200, "工资", "工资"),
+            (18, "进账", dice.randint(4, 12) * 100, "兼职", "周末带队散步"),
+        ):
+            if when <= last and (when != 18 or dice.random() < 0.4):
+                flows.append((first.replace(day=when).isoformat(), *flow))
+        for category, times, low, high, notes in habits:
+            for _ in range(times * last // 30):
+                when = first.replace(day=dice.randint(1, last)).isoformat()
+                flows.append((when, "出账", dice.randint(low, high), category, dice.choice(notes)))
+    flows.sort()
+    net, worth = 128590, [(date.isoformat(), 128590)]
+    for first in reversed(months[1:]):
+        net -= dice.randint(1500, 4800)
+        if first != date:
+            worth.append((first.isoformat(), net))
+    money = {
+        **rows(
+            "accounts",
+            ("工资卡", "活钱", 18600),
+            ("零钱", "活钱", 1240),
+            ("定期存款", "备用金", 30000),
+            ("指数基金", "基金", 24800, 22000),
+            ("债券基金", "基金", 15300, 15000),
+            ("公积金", "锁着的", 41000),
+            ("信用卡", "欠款", 2350, None, "每月 8 号还"),
+        ),
+        **rows("flows", *flows),
+        **rows(
+            "fixed",
+            ("工资", "进账", "每月", 9200),
+            ("房租", "出账", "每月", 2600),
+            ("水电", "出账", "每月", 180),
+            ("手机话费", "出账", "每月", 59),
+            ("定投指数基金", "出账", "每月", 1000),
+            ("保险", "出账", "每年", 1440),
+        ),
+        **rows(
+            "dreams",
+            ("一台录音机", 1800, True),
+            ("去海边住三天", 2400),
+            ("望远镜", 3200),
+            ("学一期陶艺", 2800),
+        ),
+        **rows("plan", (3100, 800)),
+        **rows("worth", *reversed(worth)),
+    }
+    days = []
+    for back in range(400, -1, -1):
+        weekend = (date - timedelta(days=back)).weekday() > 4
+        gone = 400 - back
+        days.append(
+            (
+                ago(back),
+                dice.randint(3800, 9200) + (3500 if weekend and dice.random() < 0.6 else 0),
+                round(dice.uniform(5.7, 7.6) + (0.7 if weekend else 0), 1),
+                dice.randint(60, 66) - gone // 130,
+                round(61.8 - gone * 0.004 + dice.uniform(-0.4, 0.4), 1) if back % 7 == 0 else None,
+                dice.choice((0, 12, 20, 34, 45)),
+            )
+        )
+    items = (
+        ("总胆固醇", "mmol/L", None, 5.2),
+        ("空腹血糖", "mmol/L", 3.9, 6.1),
+        ("血红蛋白", "g/L", 115, 150),
+        ("尿酸", "µmol/L", 155, 420),
+        ("维生素 D", "ng/mL", 20, 100),
+    )
+    checks = [
+        (ago(365 * year + 48), name, value, unit, low, high)
+        for year, values in ((2, (4.6, 5.0, 122, 372, 21)), (1, (4.9, 5.1, 124, 401, 18)), (0, (5.4, 5.0, 126, 388, 26)))
+        for (name, unit, low, high), value in zip(items, values)
+    ]
+    health = {
+        **rows("days", *days),
+        **rows("checks", *checks),
+        **rows(
+            "meds",
+            ("维生素 D", "保健品", "早饭后一粒", ago(300)),
+            ("钙片", "保健品", "晚饭后一片", ago(120)),
+            ("过敏药", "处方药", "睡前一粒，吃了两周", ago(210), ago(196)),
+        ),
+        **rows(
+            "events",
+            (ago(210), "就诊", "春天打喷嚏，医生说是花粉过敏，开了两周的药。"),
+            (ago(209), "过敏", "柏树花粉"),
+            (ago(12), "症状", "走完三站以后膝盖有点酸，休息两天好了。"),
+        ),
+    }
+    life.save(root, "money", money, None)
+    life.save(root, "health", health, None)
 
 
 def demo_tasks(root, library):

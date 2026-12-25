@@ -1,4 +1,4 @@
-"""Loopback reader. Only profile actions and registered inbox drafts are writable."""
+"""Loopback reader. Profile actions, registered inbox drafts and the user's boards are writable."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import boards
 import briefing
 import bulletins
 import catalog
@@ -35,6 +36,8 @@ ASSETS = {
     "/inbox.js": ("inbox.js", "text/javascript"),
     "/inbox.css": ("inbox.css", "text/css"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
+    "/mark-lamp.svg": ("mark-lamp.svg", "image/svg+xml"),
+    "/lines.js": ("lines.js", "text/javascript"),
     "/ui.js": ("ui.js", "text/javascript"),
     "/views.js": ("views.js", "text/javascript"),
     "/panels.js": ("panels.js", "text/javascript"),
@@ -53,6 +56,9 @@ ASSETS = {
     "/board.js": ("board.js", "text/javascript"),
     "/tree.js": ("tree.js", "text/javascript"),
     "/board.css": ("board.css", "text/css"),
+    "/life.js": ("life.js", "text/javascript"),
+    "/chart.js": ("chart.js", "text/javascript"),
+    "/life.css": ("life.css", "text/css"),
 }
 
 
@@ -150,6 +156,7 @@ class LocalServer(ThreadingHTTPServer):
         # normal library key alone never grant access to external conversations.
         self.inbox = inbox
         self.inbox_key = secrets.token_urlsafe(32) if inbox else None
+        self.boards = boards.Boards(self.desk.root, library, self.desk)
         try:
             super().__init__(("127.0.0.1", port), Handler)
         except OSError as error:
@@ -198,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             content = content.encode("utf-8")
         self.send_response(code)
         self.send_header(
-            "Content-Type", ctype if ctype.startswith("image/") else ctype + "; charset=utf-8"
+            "Content-Type", ctype if not ctype.startswith(("text/", "application/json")) else ctype + "; charset=utf-8"
         )
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
@@ -218,6 +225,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.handle_request(post=True)
+
+    def board(self, name):
+        if self.server.desk.read_only:
+            raise ValueError("当前窗口为只读模式。")
+        if self.headers.get("Transfer-Encoding"):
+            raise ValueError("请检查上传的内容。")
+        length = int(self.headers.get("Content-Length", "0"))
+        self.connection.settimeout(30)
+        if name == "upload":
+            return self.server.boards.upload(
+                self.rfile, length, self.headers.get("X-File-Name", ""), self.headers.get("X-Book", "")
+            )
+        if self.headers.get_content_type() != "application/json" or not 0 < length <= boards.MAX_JSON:
+            raise ValueError("内容过长，请分开保存。")
+        return self.server.boards.post(name, json.loads(self.rfile.read(length).decode("utf-8")))
 
     def handle_request(self, *, post):
         try:
@@ -254,6 +276,18 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v) != 1 for v in fields.values()):
                     raise ValueError("请检查汇总选项。")
                 result = self.server.personal(parsed.path, {k: v[0] for k, v in fields.items()})
+            elif re.fullmatch("/api/life(/[a-z]+)?", parsed.path):
+                if not inbox_access:
+                    return self.send(403, "请从第二大脑应用或本机启动脚本进入看板。")
+                name = parsed.path[len("/api/life") :].lstrip("/")
+                if post:
+                    result = self.board(name)
+                else:
+                    fields = parse_qs(parsed.query, max_num_fields=2, keep_blank_values=True)
+                    params = {k: v[0] for k, v in fields.items()}
+                    if name == "sheet" and params.keys() == {"kind"}:
+                        return self.send(200, self.server.boards.sheet(params["kind"]), boards.XLSX)
+                    result = self.server.boards.get(name, params)
             elif post:
                 if self.server.desk.read_only:
                     return self.send(403, "当前窗口为只读模式。")
@@ -314,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
         except (sqlite3.Error, OSError):
-            if post or self.path.startswith("/api/desk"):
+            if post or self.path.startswith(("/api/desk", "/api/life")):
                 return self.send(503, "无法打开书桌数据，请检查文件夹权限与剩余磁盘空间。")
             return self.send(503, "索引暂时不可用，请稍后重试或在终端运行 ./brain build。")
 

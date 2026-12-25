@@ -119,6 +119,7 @@ milestones:
 | 按需读取对话 | [local_answers.py](../tools/mempalace/local_answers.py) |
 | 手记与版本冲突 | [desk.py](../tools/mempalace/desk.py) |
 | 进度树和手上的活 | [progress.py](../tools/mempalace/progress.py)、[说明](board.md) |
+| 看板、导入和助手 | [life.py](../tools/mempalace/life.py)、[sheets.py](../tools/mempalace/sheets.py)、[mapping.py](../tools/mempalace/mapping.py)、[assistant.py](../tools/mempalace/assistant.py)、[说明](life.md) |
 | 像素小镇 | [town.py](../tools/mempalace/town.py)、[小镇说明](town.md) |
 | 本机 HTTP、前端和启动器 | [local_server.py](../tools/mempalace/local_server.py)、[web](../tools/mempalace/web/)、[macos](../tools/mempalace/macos/) |
 

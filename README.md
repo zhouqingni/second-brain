@@ -2,7 +2,7 @@
   <img src="tools/mempalace/web/mark.svg" alt="" width="64">
   <h1>第二大脑 · Second Brain</h1>
   <p>早晨看一页待办，过几周也能找回当初做决定的依据。</p>
-  <p><a href="#给-ai-助手的操作说明">交给 AI</a>　·　<a href="#三分钟试用">开始试用</a>　·　<a href="docs/architecture.md">架构与数据流</a>　·　<a href="docs/sources.md">接入自己的来源</a>　·　<a href="docs/briefing.md">自动整理要点</a>　·　<a href="docs/town.md">小镇</a>　·　<a href="docs/board.md">项目和手上的活</a></p>
+  <p><a href="#给-ai-助手的操作说明">交给 AI</a>　·　<a href="#三分钟试用">开始试用</a>　·　<a href="docs/architecture.md">架构与数据流</a>　·　<a href="docs/sources.md">接入自己的来源</a>　·　<a href="docs/briefing.md">自动整理要点</a>　·　<a href="docs/town.md">小镇</a>　·　<a href="docs/board.md">项目和手上的活</a>　·　<a href="docs/life.md">看板</a></p>
 </div>
 
 <picture>
@@ -22,6 +22,10 @@
 
 旁边是[手上的活](docs/board.md)。打勾表示今天做过，没做完的一直留着，写上做到哪，就会接到项目的进度树上。
 
+还有一块[看板](docs/life.md)。填一张人民币的表，净资产、每月进出、投资和梦想基金自动算好、画成图。苹果、华为、小米等健康数据可以导入，没见过的格式让 AI 认。旁边的助手接你自己的 AI，能问，也能帮你记账。
+
+![看板里的钱，净资产、账户和助手](docs/life.jpg)
+
 ## 给 AI 助手的操作说明
 
 **第一次用？** 把下面这句话连同链接发给能操作你电脑的 AI。
@@ -39,6 +43,7 @@
 | 其他 AI 的回答 | [只导入选中的结论](docs/sources.md#手动放入对话结论)，也可自选接入本机 Codex、Claude Code 或 T3 |
 | 像素小镇 | 先问有哪些对象和项目，查外观，再[照图纸盖楼](.agents/skills/second-brain-setup/SKILL.md#建小镇) |
 | 项目弄到哪了 | 把[进度树](docs/board.md#给-ai-的写法)写在项目页里，做完一段就更新 |
+| 钱和身体的看板 | 问清想看哪一块，[导入表格、账单或健康数据](docs/life.md#给-ai-的写法)，再教用户接上自己的 AI |
 | 已有知识库 | 先[导入一篇笔记](docs/sources.md#导入已有笔记)，验证能搜到，再按需扩展 |
 
 示例里的六个栏目都是虚构的。切到个人库后，AIHOT 可以匿名获取，其他栏目需要接入自己的来源。用 `python3 start.py sources status` 查看[接入情况](docs/sources.md#核对和断开)。Windows 将 `python3` 换成 `py -3`。
@@ -67,12 +72,13 @@ py -3 start.py demo
 
 AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo briefing status`，核对 `ok`、`current` 为真且 `items` 大于 0。只有远程沙箱时，给出对应系统的本机步骤，说明实际验证范围。不要转发含临时凭据的启动链接。
 
-### 先试这四件事
+### 先试这五件事
 
 1. 在「今日汇总」看第一条。图书馆的邮件和领队的群消息被整理成一次行动，点击底下两个来源可以分别核对。
 2. 打开「书桌」里的「河岸声音地图」。看为什么五站改成三站，再把下一步加进手上的活。
 3. 搜索「芦苇湾」，阅读原文并写一条随手记。切到「对话结论」，查看两份示例答复。
 4. 走进「小镇」。点城南图书馆，加一件活并改成「正在弄」，看有人从中台走过去。点中台换几个模型，再点「建造」，拖一栋楼试试。
+5. 打开「看板」。在「填表」里改一个账户，看净资产跟着变，再切到「身体」点一项体检。
 
 演示库按日期生成在 `.demo/`，里面的文字和截图均为虚构示例。它与个人库分开，试用时不会扫描本机助手的聊天记录。
 
@@ -95,6 +101,7 @@ AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo bri
 ./brain --demo briefing status
 ./brain --demo town show
 ./brain --demo board
+./brain --demo life show
 ./brain --demo check
 ```
 
@@ -105,14 +112,14 @@ AI 可先运行 `python3 start.py --demo check` 和 `python3 start.py --demo bri
 - 默认不连外部应用。个人版启动后首页可直接显示私人材料，共享屏幕前可点「收起」。切换首页可以取消「启动时先看汇总」。
 - 常规入口不展示私人日记。私人模式、报告入口、只读模式和它们的限制见[数据边界](docs/architecture.md#数据边界)。
 - `vault/`、`.demo/`、模型和本地状态均被 Git 忽略。**整个资料库按私人数据保管**，包括隐藏目录、临时索引和备份。请勿将使用后的项目目录整体打包发给别人。
-- 没有默认的云同步或加密存储。选择外部 AI 处理报告时，相关内容会交给该服务。
+- 没有默认的云同步或加密存储。选择外部 AI 处理报告，或给[看板助手](docs/life.md#隐私)接上外部 AI 时，相关内容会交给该服务。
 
 ## 开发
 
 ```sh
 python3 -m pip install -r tools/mempalace/requirements.txt
 python3 -m unittest discover -s tools/mempalace/tests -v
-node --test tools/mempalace/tests/test_web.mjs tools/mempalace/tests/test_town.mjs
+node --test tools/mempalace/tests/test_web.mjs tools/mempalace/tests/test_town.mjs tools/mempalace/tests/test_board.mjs
 ```
 
 建议在独立虚拟环境中运行测试。前端是浏览器原生 ES 模块，无打包步骤，只有前端测试用到 Node.js。欢迎用合成样例提交 Issue 和 PR，避免贴出真实日志、启动链接、私信或带账号信息的截图。

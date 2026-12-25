@@ -8,6 +8,7 @@
 - 只想试用时运行 `python3 start.py demo`。Windows 把 `python3` 换成 `py -3`。只想了解设计时读[架构说明](docs/architecture.md)。
 - 建小镇、加楼或改楼，先读[小镇说明](docs/town.md)，再走配置指引里的「建小镇」。楼的外观要有依据，查不到就用样板并说明。
 - 做完用户项目的一段，按[项目和手上的活](docs/board.md)更新那一页的 `steps`、`next_step`。用户自己写的活和「做到哪」只读。
+- 配看板或导入账单、健康数据，按[看板说明](docs/life.md#给-ai-的写法)用 `life` 命令。金额和健康内容不写进提交、日志或外部服务。
 - [接入来源](docs/sources.md)与[整理要点](docs/briefing.md)分别验证。说明实际读到了哪些栏目、哪一天，以及是否有已启用的定时任务。
 
 ## 数据与开发

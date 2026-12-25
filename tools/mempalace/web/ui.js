@@ -1,4 +1,5 @@
 import { safe as h, pageLink, route, obsidian } from './reading.js'
+import { lines } from './lines.js'
 export { h, pageLink, route, obsidian }
 
 export const $ = (selector, node = document) => node.querySelector(selector)
@@ -108,7 +109,7 @@ export const relatedNotes = (item) =>
   )
 export const progressLabel = (p) => (p >= 0.995 ? '已读完' : p < 0.01 ? '刚开始' : Math.round(p * 100) + '%')
 export const isWeb = (url) => /^https?:\/\/[^/\s]+/i.test(url || '')
-// Drawn on a 9 x 9 grid, two pixels to a block like the buildings.
+// Drawn on a 9 x 9 grid, two pixels to a block like the buildings. lines.js holds the round twin of each.
 export const paths = {
   inbox: 'M0 1h9v1h-9zM0 2h2v1h-2zM7 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h9v1h-9z',
   chats: 'M0 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h3v1h-3zM0 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h4v1h-4zM5 4h2v1h-2zM8 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM5 6h4v1h-4zM6 7h2v1h-2zM7 8h1v1h-1z',
@@ -121,6 +122,7 @@ export const paths = {
   right: 'M3 1h1v1h-1zM4 2h1v1h-1zM5 3h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM3 7h1v1h-1z',
   external: 'M3 1h5v1h-5zM7 2h1v1h-1zM6 3h2v1h-2zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM1 8h1v1h-1z',
   home: 'M4 0h1v1h-1zM3 1h3v1h-3zM2 2h2v1h-2zM5 2h2v1h-2zM1 3h2v1h-2zM6 3h2v1h-2zM0 4h2v1h-2zM7 4h2v1h-2zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM7 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM1 8h3v1h-3zM5 8h3v1h-3z',
+  chart: 'M0 0h1v9h-1zM1 8h8v1h-8zM2 5h1v2h-1zM4 3h1v4h-1zM6 4h1v3h-1zM8 1h1v6h-1z',
   town: 'M5 0h4v1h-4zM5 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM5 2h2v1h-2zM8 2h1v1h-1zM1 3h3v1h-3zM5 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM8 6h1v1h-1zM0 7h1v1h-1zM2 7h2v1h-2zM5 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z',
   wear: 'M2 0h2v1h-2zM5 0h2v1h-2zM1 1h7v1h-7zM0 2h9v1h-9zM0 3h1v1h-1zM2 3h5v1h-5zM8 3h1v1h-1zM2 4h5v1h-5zM2 5h5v1h-5zM2 6h5v1h-5zM2 7h5v1h-5zM2 8h5v1h-5z',
   build: 'M2 0h4v1h-4zM1 1h6v1h-6zM1 2h2v1h-2zM4 2h3v1h-3zM4 3h2v1h-2zM7 3h1v1h-1zM3 4h2v1h-2zM2 5h2v1h-2zM1 6h2v1h-2zM0 7h2v1h-2zM0 8h1v1h-1z',
@@ -163,7 +165,7 @@ export const paths = {
   ellipsis: 'M0 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z',
 }
 export const icon = (name, size = 18) =>
-  `<svg class="ico i-${h(name)}" width="${size < 14 ? 9 : 18}" height="${size < 14 ? 9 : 18}" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="${paths[name] || paths.source}"/></svg>`
+  `<svg class="ico i-${h(name)}" width="${size < 14 ? 9 : 18}" height="${size < 14 ? 9 : 18}" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path class="px" d="${paths[name] || paths.source}"/><path class="ln" transform="scale(.375)" d="${lines[name] || lines.source}"/></svg>`
 export const action = (id, label, glyph, extra = '', size = 18, attrs = '') =>
   `<button type="button" class="icon-btn ${extra}" data-act="${id}" aria-label="${h(label)}" title="${h(label)}" ${attrs}>${icon(glyph, size)}</button>`
 export const saveButton = (page) => {
@@ -203,7 +205,7 @@ export const stem = (s, q) => {
   return parts.map((x, i) => (i % 2 ? '<mark>' + h(x) + '</mark>' : h(x))).join('')
 }
 
-async function request(path, config = {}) {
+async function fetched(path, config = {}) {
   let res
   try {
     res = await fetch('/api/' + path, {
@@ -211,10 +213,11 @@ async function request(path, config = {}) {
       cache: 'no-store',
       headers: {
         'X-Library-Key': key,
-        ...(personal && (path.startsWith('personal/') || path === 'desk/settings')
+        ...(personal && (/^(personal\/|life)/.test(path) || path === 'desk/settings')
           ? { 'X-Inbox-Key': inboxKey }
           : {}),
         ...(config.body ? { 'Content-Type': 'application/json' } : {}),
+        ...config.headers,
       },
     })
   } catch (err) {
@@ -222,8 +225,18 @@ async function request(path, config = {}) {
     throw Error('本机服务连接中断，请重新打开第二大脑。')
   }
   if (!res.ok) throw Object.assign(Error(await res.text()), { status: res.status })
-  return res.json()
+  return res
 }
+const request = async (path, config) => (await fetched(path, config)).json()
+// The boards: rows, whole files and spreadsheets.
+export const lifePost = (name, data) => request('life/' + name, { method: 'POST', body: JSON.stringify(data) })
+export const lifeUpload = (file, book) =>
+  request('life/upload', {
+    method: 'POST',
+    body: file,
+    headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name), 'X-Book': book },
+  })
+export const lifeSheet = async (kind) => (await fetched('life/sheet?kind=' + kind)).blob()
 export function api(name, params = {}, signal) {
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== '' && v != null) qs.set(k, v)

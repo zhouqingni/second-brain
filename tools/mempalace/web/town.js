@@ -28,7 +28,7 @@ import { wearing } from './lamp.js'
 
 const { W, H } = land
 const STEPS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8]
-const VIEW_NAMES = { home: '书桌', inbox: '汇总', review: '日报', library: '知识库', notes: '手记', timeline: '时间线' }
+const VIEW_NAMES = { home: '书桌', inbox: '汇总', review: '日报', library: '知识库', notes: '手记', timeline: '时间线', life: '看板' }
 const SIDE = 'lamp tree boxes bench bike letterbox books papers reeds car'.split(' ')
 const cam = { x: 0, y: 0, k: 0 }
 let world = null,
@@ -500,6 +500,7 @@ function publicCard(p) {
     notes: () => S.desk.notes.slice(0, 4).map((n) => row(route('notes', { id: n.id }), n.text || n.quote, n.kind + ' · ' + when(n.created))),
     timeline: () => S.home.events.slice(0, 4).map((e) => row(linkFor(e.path), e.summary, when(e.day) + ' · ' + e.kind)),
     inbox: () => [],
+    life: () => [],
   }[p.opens]()
   const blank = {
     home: '',
@@ -508,6 +509,7 @@ function publicCard(p) {
     notes: '还没有手记。',
     timeline: '还没有登记事件。',
     inbox: personal ? '邮件、群聊和课程的汇总送到这里。' : '从第二大脑启动窗口进入才能看汇总。',
+    life: '钱、身体和助手都在这里。',
   }[p.opens]
   return `<header><h2>${h(p.name)}</h2>${p.opens === 'home' && openJobs().length ? `<p>手上 ${openJobs().length} 件活</p>` : ''}</header>${sceneOf(p) === 'hub' ? crewPicker(p) : ''}
     ${rows.length ? `<ul class="town-projects">${rows.join('')}</ul>` : blank && `<p class="hint">${blank}</p>`}
@@ -910,4 +912,6 @@ export function signpost(name) {
   const masthead = title.closest('.dispatch-heading')
   masthead ? masthead.prepend(link) : title.before(link)
 }
-export const themed = () => (render(), redraw(), decorate())
+export const themed = () => (render(), redraw(), decorate(), horizon())
+// The strip of town under every page. The pixel look keeps its plain footer.
+export const horizon = () => wearing() && lamp.vista($('#vista'), wearing(), planOf)
