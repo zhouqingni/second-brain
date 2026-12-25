@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import * as land from '../web/land.js'
+import { draw, measure } from '../web/lamphouse.js'
+import { footing, survey, wardrobe, wearing } from '../web/lamp.js'
 import { layout, resolve, useModels } from '../web/pixel.js'
+import { Solid } from '../web/solid.js'
 
 const templates = JSON.parse(readFileSync(new URL('../web/town-plans.json', import.meta.url), 'utf8'))
 const models = JSON.parse(readFileSync(new URL('../web/models.json', import.meta.url), 'utf8'))
@@ -84,4 +87,66 @@ test('a new building is not put out of sight behind a tall one', () => {
     box = layout(templates.fountain.plan)
   const spot = land.findSpot(mask, box, [hub], hub)
   assert.ok(spot.y > hub.y || Math.abs(spot.x - hub.x) >= (hub.box.w + box.w) / 2 || spot.y < hub.y - hub.box.h, JSON.stringify(spot))
+})
+
+// Stands in for a canvas. It swallows every call and keeps the coordinates.
+function paper() {
+  const seen = []
+  const target = {}
+  const ctx = new Proxy(target, {
+    get: (_, key) =>
+      key in target
+        ? target[key]
+        : (...args) => {
+            seen.push(...args.filter((a) => typeof a === 'number'))
+            if (key === 'measureText') return { width: 8 * String(args[0]).length }
+            return key.startsWith?.('create') ? { addColorStop() {}, data: { set() {} } } : undefined
+          },
+  })
+  return { ctx, seen }
+}
+
+test('every template can also be drawn at an angle, from the same plan', () => {
+  globalThis.document = { createElement: () => ({ getContext: () => paper().ctx }) }
+  const crowd = { template: 'hub', models: Object.keys(models).slice(0, 8) }
+  const parts = { template: 'home', parts: [{ type: 'bitmap', x: 30, y: 34, scale: 2, rows: ['.r.', 'rrr'], colors: { r: '#c4453a' } }] }
+  const plans = [...Object.keys(templates).map((template) => ({ template })), crowd, parts].map((p) => resolve(p, templates))
+  for (const plan of plans) {
+    const before = JSON.stringify(plan)
+    const m = measure(plan)
+    for (const key of ['w', 'd', 'h', 'dy']) assert.ok(Number.isFinite(m[key]) && m[key] >= 0, plan.name + ' ' + key)
+    // It must stand on the plot that land.js set aside for the front view.
+    assert.ok((m.w + m.d) / 2 <= layout(plan).w * 0.75 + 34, 'stays near its plot')
+    const { ctx, seen } = paper()
+    draw(new Solid(ctx, 200, 200, 1), plan)
+    assert.ok(seen.length > 40 && seen.every(Number.isFinite), 'draws something, and only at real coordinates')
+    assert.equal(JSON.stringify(plan), before)
+  }
+  delete globalThis.document
+})
+
+test('the angled map keeps roads, lamps and trees off the water and out of the houses', () => {
+  const mask = land.terrain(7)
+  const list = starter().map((p) => ({ ...p, plan: templates[{ square: 'hub', 'post-office': 'post', newsstand: 'kiosk', 'notice-board': 'board' }[p.id] || p.id].plan }))
+  const { paths } = land.roads(mask, list, list[0])
+  const points = [...paths.values()].flatMap((path) => Array.from({ length: Math.ceil(land.length(path) / 4) }, (_, i) => land.along(path, i * 4)))
+  const near = (x, y) => Math.min(...points.map(([a, b]) => Math.hypot(a - x, b - y))) / 4
+  const trees = Array.from({ length: 400 }, (_, i) => ({ x: (i * 97) % land.W, y: (i * 61) % land.H }))
+  const town = survey({ mask, list, ground: { near }, paths, trees })
+  assert.ok(town.trees.length > 40)
+  assert.ok(town.lamps.length > 6)
+  for (const o of town.props) {
+    assert.equal(town.kind(o.x, o.y), 'grass')
+    assert.equal(town.standing(o.x, o.y), undefined)
+  }
+  for (const item of list) assert.notEqual(town.kind(footing(item).x, footing(item).y), 'water')
+})
+
+test('an unknown look falls back to pixels', () => {
+  assert.deepEqual(wardrobe().map(([, name]) => name), ['像素', '森', '冰', '月'])
+  for (const [kept, look] of [[null, ''], ['', ''], ['wood', 'wood'], ['moon', 'moon'], ['constructor', ''], ['pixel', '']]) {
+    globalThis.localStorage = { getItem: () => kept }
+    assert.equal(wearing(), look)
+  }
+  delete globalThis.localStorage
 })

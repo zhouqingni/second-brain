@@ -58,9 +58,9 @@
 .type-sample {
   --serif: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', STSong, 'Noto Serif CJK SC', Georgia, serif;
 }
-*,
-*::before,
-*::after {
+:root:not([data-wear]) *,
+:root:not([data-wear]) *::before,
+:root:not([data-wear]) *::after {
   border-radius: 0 !important;
 }
 h1,

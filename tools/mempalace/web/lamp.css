@@ -1,0 +1,143 @@
+/* Colors and corners for the lamp-lit looks. Only active while <html> carries data-wear. */
+:root[data-wear] {
+  --serif: 'Hiragino Maru Gothic ProN', 'Yuanti SC', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --edge: 0 0 0 1px var(--rule);
+  --box: 0 0 0 1px var(--rule), 0 8px 24px rgba(4, 4, 24, 0.34);
+  --button: var(--sun);
+  --accent: var(--sun);
+  --warm: var(--soft);
+}
+:root[data-wear='wood'] {
+  --paper: #12251c;
+  --sheet: #1a3327;
+  --soft: #234334;
+  --ink: #f2f3e2;
+  --text: #dbe3d0;
+  --quiet: #a9bba6;
+  --dim: #9cb09b;
+  --line: #2f5140;
+  --rule: #34594a;
+  --green: #9fdca4;
+  --green2: #7cc987;
+  --tint: #24503a;
+  --sun: #eed67e;
+  --highlight: #665a24;
+  --button-alt: #f7e6a6;
+  --button-text: #22301c;
+  --hi: #2a4a3a;
+  --bevel: #12251c;
+  --mast: #0c1a14;
+}
+:root[data-wear='ice'] {
+  --paper: #1b2440;
+  --sheet: #263255;
+  --soft: #324069;
+  --ink: #f2f6ff;
+  --text: #d8e0f3;
+  --quiet: #aab8d8;
+  --dim: #9fadcf;
+  --line: #3d4c79;
+  --rule: #495a8b;
+  --green: #a5dcea;
+  --green2: #84c8de;
+  --tint: #2c4c70;
+  --sun: #bcdcff;
+  --highlight: #4a5c8f;
+  --button-alt: #dcedff;
+  --button-text: #1b2748;
+  --hi: #3a4977;
+  --bevel: #1b2440;
+  --mast: #121a31;
+}
+:root[data-wear='moon'] {
+  --paper: #1c1538;
+  --sheet: #2a2050;
+  --soft: #382c66;
+  --ink: #f6f1ff;
+  --text: #e0d8f3;
+  --quiet: #b7abd8;
+  --dim: #ada0d0;
+  --line: #45377a;
+  --rule: #52438a;
+  --green: #b5b8ff;
+  --green2: #979cf0;
+  --tint: #3b3478;
+  --sun: #dcb9ff;
+  --highlight: #5b3f8a;
+  --button-alt: #ecd8ff;
+  --button-text: #2a1a4a;
+  --hi: #3f3270;
+  --bevel: #1c1538;
+  --mast: #120d28;
+}
+[data-wear] .primary {
+  --hi: var(--button-alt);
+  --bevel: var(--sun);
+}
+
+/* Headings are round, but long texts keep the serif chosen in the settings. */
+[data-wear][data-font='serif'] :is(#body-copy, .type-sample) {
+  --reading: var(--serif);
+}
+
+/* Header */
+[data-wear] #mast,
+[data-wear] #nav {
+  background: var(--mast);
+}
+[data-wear] #nav a[aria-current]::after {
+  height: 3px;
+  background: var(--sun);
+  border-radius: 3px;
+}
+[data-wear] #mast .icon-btn:hover,
+[data-wear] #find:hover {
+  background: var(--soft);
+}
+[data-wear] #find {
+  background: var(--paper);
+}
+[data-wear] #measure {
+  background: var(--sun);
+}
+
+/* Blocks float instead of being cut */
+[data-wear] :is(.primary, .secondary, .small-btn, .town-tools button, #find, .switches button, .town-tray button, .town-crew button, .town-wear button, select, textarea, input:not([type='checkbox'], [type='range'])) {
+  border-radius: 10px;
+}
+[data-wear] :is(.cover, .cover-copy, .period, .jot, dialog, #toast, #pocket, #selection, .excerpt-page, .themes details, .table-scroll, .prose pre, #brief-body, .town-card, .town-name, .shelf nav a, .dispatch-rail nav a, .job-group ul, .pj-jobs ul, .day-rows, .pj, .pj-now) {
+  border-radius: 16px;
+}
+[data-wear] :is(.primary, .secondary, .small-btn):active {
+  box-shadow: var(--edge);
+}
+[data-wear] .town-tools [aria-pressed='true'] {
+  background: var(--sun);
+  color: var(--button-text);
+}
+[data-wear] .cover {
+  background: var(--mast);
+  overflow: hidden;
+}
+[data-wear] :is(#town-map, .cover .landscape, .house, .town-crew canvas) {
+  image-rendering: auto;
+}
+[data-wear] .town {
+  background: #080823;
+}
+[data-wear] .town-dock {
+  border-width: 1px;
+}
+[data-wear] .town-tray {
+  border-width: 1px;
+}
+[data-wear] .town-tray button:is([data-town='new'], [data-town='unpack']) {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-wear] .town-wear canvas {
+  border-radius: 10px 10px 0 0;
+}
+[data-wear] :is(.dispatch-heading, .heading, .spread .heading, .town-card header, #foot) {
+  border-width: 1px;
+}

@@ -24,6 +24,7 @@ import {
   personal,
   launched,
 } from './ui.js'
+import { wearing } from './lamp.js'
 import { home, cover, commonplace, library, notes, timeline, review } from './views.js'
 import { filterStories } from './following.js'
 import { useVault } from './reading.js'
@@ -74,9 +75,14 @@ function preferences() {
   const prefs = S.desk.preferences
   if (S.desk.readOnly) Object.assign(prefs, localPrefs)
   const root = document.documentElement
-  root.dataset.theme = prefs.theme === 'auto' ? (media.matches ? 'night' : 'paper') : prefs.theme
+  const look = wearing()
+  if (look) root.dataset.wear = look
+  else delete root.dataset.wear
+  // The other looks only exist after dark.
+  root.dataset.theme = look ? 'night' : prefs.theme === 'auto' ? (media.matches ? 'night' : 'paper') : prefs.theme
   host(root.dataset.theme)
   root.style.setProperty('--size', prefs.size + 'px')
+  root.dataset.font = prefs.font
   root.style.setProperty('--reading', prefs.font === 'serif' ? 'var(--serif)' : 'var(--sans)')
 }
 const projectPage = () => S.route.view === 'note' && S.cards.get(S.route.params.p)?.role === 'project'
@@ -105,7 +111,7 @@ function chrome() {
   $('#utilities').innerHTML = `
     ${secret ? `<button id="access" class="text-btn" data-act="lock" title="锁定私人窗口">${icon('lock', 16)}<span>私人</span></button>` : ''}
     <button id="find" aria-label="搜索笔记" data-act="search" title="搜索笔记（⌘ K）">${icon('search', 18)}<span>搜索</span><kbd>⌘ K</kbd></button>
-    ${action('theme', night ? '切换到日间' : '切换到夜间', night ? 'sun' : 'moon', 'theme-btn', 19)}
+    ${wearing() ? '' : action('theme', night ? '切换到日间' : '切换到夜间', night ? 'sun' : 'moon', 'theme-btn', 19)}
     ${action('preferences', '偏好设置与快捷键', 'tune', 'settings-btn', 19)}
     ${readOnly ? '<span class="quiet">只读</span>' : `<button class="primary" data-act="compose" title="随手记（N）" aria-label="随手记">${icon('capture', 17)}<span>随手记</span></button>`}`
   panels.draftBadge()
@@ -358,6 +364,13 @@ async function act(btn) {
     town.decorate($('#cover'))
     $('#cover [data-act=rotate]')?.focus({ preventScroll: true })
     return
+  }
+  if (act === 'wear') {
+    localStorage.setItem('town-wear', btn.dataset.value)
+    preferences()
+    chrome()
+    town.themed()
+    return panels.syncSettings()
   }
   if (act === 'theme')
     return changePreferences({ theme: document.documentElement.dataset.theme === 'night' ? 'paper' : 'night' })

@@ -37,6 +37,32 @@ body[data-view='town'] #foot {
 .town.is-building .town-tools [data-town='dock'] {
   display: none;
 }
+.town-wear {
+  display: grid;
+  grid-template-columns: repeat(2, 116px);
+  justify-content: center;
+  gap: 18px 24px;
+  padding: 14px 3px 6px;
+}
+.town-wear button {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 0 0 8px;
+  background: var(--soft);
+  color: var(--quiet);
+  font-size: 14px;
+}
+.town-wear button[aria-pressed='true'] {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--green2);
+}
+.town-wear canvas {
+  display: block;
+  width: 116px;
+  height: 74px;
+}
 .town-crew {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

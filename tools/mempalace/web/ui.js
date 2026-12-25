@@ -122,6 +122,7 @@ export const paths = {
   external: 'M3 1h5v1h-5zM7 2h1v1h-1zM6 3h2v1h-2zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM1 8h1v1h-1z',
   home: 'M4 0h1v1h-1zM3 1h3v1h-3zM2 2h2v1h-2zM5 2h2v1h-2zM1 3h2v1h-2zM6 3h2v1h-2zM0 4h2v1h-2zM7 4h2v1h-2zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM7 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM1 8h3v1h-3zM5 8h3v1h-3z',
   town: 'M5 0h4v1h-4zM5 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM5 2h2v1h-2zM8 2h1v1h-1zM1 3h3v1h-3zM5 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM8 6h1v1h-1zM0 7h1v1h-1zM2 7h2v1h-2zM5 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z',
+  wear: 'M2 0h2v1h-2zM5 0h2v1h-2zM1 1h7v1h-7zM0 2h9v1h-9zM0 3h1v1h-1zM2 3h5v1h-5zM8 3h1v1h-1zM2 4h5v1h-5zM2 5h5v1h-5zM2 6h5v1h-5zM2 7h5v1h-5zM2 8h5v1h-5z',
   build: 'M2 0h4v1h-4zM1 1h6v1h-6zM1 2h2v1h-2zM4 2h3v1h-3zM4 3h2v1h-2zM7 3h1v1h-1zM3 4h2v1h-2zM2 5h2v1h-2zM1 6h2v1h-2zM0 7h2v1h-2zM0 8h1v1h-1z',
   bookmark: 'M1 0h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM1 7h2v1h-2zM6 7h2v1h-2zM1 8h1v1h-1zM7 8h1v1h-1z',
   plus: 'M4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM1 4h7v1h-7zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1z',

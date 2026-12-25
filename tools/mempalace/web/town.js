@@ -23,6 +23,8 @@ import {
 import { build, canvas, folk, hash, layout, mascot, resolve, spray, useModels } from './pixel.js'
 import { adder, card as projectCard, dock, openJobs, row as jobRow, whereOf } from './board.js'
 import * as land from './land.js'
+import * as lamp from './lamp.js'
+import { wearing } from './lamp.js'
 
 const { W, H } = land
 const STEPS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8]
@@ -38,6 +40,7 @@ let world = null,
   drag = null,
   hover = '',
   walkers = [],
+  settled = {},
   splash = {},
   frame = 0,
   painted = 0,
@@ -104,7 +107,8 @@ function survey() {
     moved = {}
   const waiting = []
   for (const p of standing()) {
-    const item = { id: p.id, place: p, x: p.x, y: p.y, art: artOf(p), box: layout(planOf(p)) }
+    const plan = planOf(p)
+    const item = { id: p.id, place: p, x: p.x, y: p.y, plan, art: artOf(p), box: layout(plan) }
     if (p.x == null) waiting.push(item)
     else list.push(item)
   }
@@ -143,6 +147,7 @@ function lamps() {
 // The chosen models do the walking. Without a hub it is three townsfolk.
 const cast = new Map()
 function workers() {
+  settled = Object.fromEntries(world.list.map(({ id, place }) => [id, projectsOf(place).map((p) => ({ id: p.project, name: p.title }))]))
   const team = hubPlace() ? planOf(hubPlace()).models.filter((id) => S.town.models[id]) : []
   for (const id of team) if (!cast.has(id)) cast.set(id, mascot(id))
   if (!team.length && !cast.has('folk')) cast.set('folk', folk())
@@ -155,7 +160,7 @@ function workers() {
       return { path, n, long: land.length(path) }
     })
 }
-function drawFolk(ctx, walker, t, mode) {
+function stride(walker, t) {
   const speed = 26,
     trip = walker.long / speed,
     turn = trip * 2 + 14
@@ -169,6 +174,10 @@ function drawFolk(ctx, walker, t, mode) {
   else if (at < trip * 2 + 10) [x, y] = land.along(walker.path, (at - trip - 10) * speed)
   else [x, y] = walker.path.at(-1)
   bob = Math.sin(t * (work ? 6 : 11)) > 0.2 ? 2 : 0
+  return { x, y, bob, work }
+}
+function drawFolk(ctx, walker, t, mode) {
+  const { x, y, bob, work } = stride(walker, t)
   return {
     y: y + 1,
     draw() {
@@ -183,7 +192,22 @@ function drawFolk(ctx, walker, t, mode) {
     },
   }
 }
+const potsOf = (item) => Math.min(6, tasksOf(item.place, true).length)
+const splashOf = (item, t) => 1 + 1.8 * Math.max(0, 1 - (t - (splash[item.id] ?? -9)) / 1.6)
 function paint(ctx, eye, cw, ch, t, options = {}) {
+  if (wearing()) {
+    const team = hubPlace() ? lamp.crewOf(planOf(hubPlace())) : []
+    return lamp.paint(ctx, world, eye, cw, ch, t, {
+      ...options,
+      drag,
+      dpr: dpr(),
+      look: wearing(),
+      residents: settled,
+      walkers: (options.folk || []).map((w) => ({ ...stride(w, t), n: w.n, model: team[w.n % team.length] })),
+      pots: potsOf,
+      splash: (item) => splashOf(item, t),
+    })
+  }
   const { k } = eye
   const mode = night() ? 'night' : 'day'
   const ox = Math.round(eye.x * k - cw / 2),
@@ -215,8 +239,8 @@ function paint(ctx, eye, cw, ch, t, options = {}) {
     if (drag?.item === item && drag.moved) continue
     if (options.chosen === item.id) ring(ctx, item.art, item.x, item.y)
     ctx.drawImage(item.art[mode], item.x - item.art.ox, item.y - item.art.oy)
-    if (sceneOf(item.place) === 'fountain') spray(ctx, item.x, item.y, t || 3.2, 1 + 1.8 * Math.max(0, 1 - (t - (splash[item.id] ?? -9)) / 1.6))
-    const pots = Math.min(6, tasksOf(item.place, true).length)
+    if (sceneOf(item.place) === 'fountain') spray(ctx, item.x, item.y, t || 3.2, splashOf(item, t))
+    const pots = potsOf(item)
     for (let i = 0; i < pots; i++)
       ctx.drawImage(land.pot(i)[mode], item.x - item.box.w / 2 + 2 + i * 12, item.y - 10)
   }
@@ -298,6 +322,7 @@ const toWorld = (x, y) => [
 ]
 function pick(x, y) {
   const [X, Y] = toWorld(x, y)
+  if (wearing()) return lamp.pick(world, X, Y, cam.k)
   return world.list
     .slice()
     .sort((a, b) => b.y - a.y)
@@ -348,6 +373,7 @@ export function screen() {
       ${S.desk.readOnly ? '' : `<button class="secondary" data-town="build" aria-pressed="${building}">${icon('build', 16)}<span>建造</span></button>`}
       <button class="secondary" data-town="dock" aria-pressed="${docked()}">${icon('task', 16)}<span>手上的活</span></button>
       <button class="secondary" data-town="list">${icon('list', 16)}<span>楼名单</span></button>
+      <button class="icon-btn" data-town="wear" aria-label="换装" title="换装">${icon('wear', 18)}</button>
       <button class="icon-btn" data-town="in" aria-label="放大" title="放大">${icon('plus', 18)}</button>
       <button class="icon-btn" data-town="out" aria-label="缩小" title="缩小">${icon('minus', 18)}</button>
     </div>
@@ -422,11 +448,12 @@ function render() {
   }
   const p = find(chosen)
   const body =
-    panel === 'list' ? roster() : panel === 'unhoused' ? moving() : p && panel === 'edit' ? editor(p) : p && panel === 'place' && sceneOf(p) !== 'fountain' ? visit(p) : ''
+    panel === 'wear' ? closet() : panel === 'list' ? roster() : panel === 'unhoused' ? moving() : p && panel === 'edit' ? editor(p) : p && panel === 'place' && sceneOf(p) !== 'fountain' ? visit(p) : ''
   card.hidden = !body
   card.innerHTML = body && `<button class="icon-btn town-close" data-town="close" aria-label="关闭" title="关闭">${icon('close', 16)}</button>${body}`
   tray.hidden = !building
   if (building) tray.innerHTML = warehouse()
+  $('[data-town=wear]').setAttribute('aria-pressed', panel === 'wear')
   decorate(view.parentElement)
   view.parentElement.classList.toggle('with-tray', building)
   const town = view.closest('.town')
@@ -439,6 +466,12 @@ function render() {
 
 /* Cards */
 const house = (p, extra = '') => `<canvas class="house ${extra}" data-house="${h(p.id)}" aria-hidden="true"></canvas>`
+function closet() {
+  return `<header><h2>换装</h2><p>楼、人和路都不变，只换画法。森、冰、月都是夜里。</p></header>
+    <div class="town-wear" role="group" aria-label="小镇的画法">${lamp.wardrobe()
+      .map(([id, name]) => `<button data-act="wear" data-value="${id}" aria-pressed="${wearing() === id}"><canvas data-swatch="${id}" aria-hidden="true"></canvas>${name}</button>`)
+      .join('')}</div>`
+}
 // Pick which models stand at the hub. They also do the walking.
 function crewPicker(p) {
   const team = planOf(p).models
@@ -577,6 +610,7 @@ async function press(btn) {
     $('#town-card').scrollTop = scrollTop
     return $(`[data-model="${model}"]`)?.focus({ preventScroll: true })
   }
+  if (town === 'wear') return (panel = panel === 'wear' ? '' : 'wear'), (chosen = ''), render()
   if (town === 'list') return (panel = panel === 'list' ? '' : 'list'), (chosen = ''), render()
   if (town === 'unhoused') return (panel = 'unhoused'), (chosen = ''), render()
   if (town === 'visit') return open(id, true)
@@ -799,16 +833,28 @@ function draw(node, pictures, scale = 1) {
 }
 function fit(node, plan) {
   const tiny = node.classList.contains('tiny')
+  const [wide, high] = tiny ? [64, 48] : node.closest('.door-plate') ? [180, 92] : [148, 104]
+  if (wearing()) return lamp.portrait(node, plan, wide, high)
+  node.style.width = node.style.height = ''
   if (tiny && plan.scene === 'hub') {
     const team = plan.models.slice(0, 2)
     for (const id of team) if (!cast.has(id)) cast.set(id, mascot(id))
     if (team.length) return draw(node, team.map((id) => cast.get(id)))
   }
-  const [wide, high] = tiny ? [64, 48] : node.closest('.door-plate') ? [180, 92] : [148, 104]
   const lean = { ...plan, extras: (plan.extras || []).filter((e) => !SIDE.includes(e)) }
   const whole = [plan, lean].map((p) => artOf({ plan: p })).find((p) => p.w <= wide && p.h <= high)
   const picture = whole || artOf({ plan: { ...lean, sign: { text: '' }, floors: Math.min(lean.floors ?? 1, tiny ? 3 : 6) } })
   draw(node, [picture], whole ? 1 : 0.5)
+}
+function pixelSwatch(node, plan) {
+  node.width = 116
+  node.height = 74
+  const ctx = node.getContext('2d')
+  survey()
+  ctx.drawImage(world.ground.day, world.hub?.x - 280 || 480, world.hub?.y - 40 || 400, 116, 74, 0, 0, 116, 74)
+  const [house, tree] = [artOf({ plan }), world.trees[0]?.art]
+  ctx.drawImage(house.day, 2, 73 - house.h)
+  if (tree) ctx.drawImage(tree.day, 86, 26)
 }
 export function decorate(root = main) {
   if (!S.town) return
@@ -817,7 +863,16 @@ export function decorate(root = main) {
     if (p) fit(node, planOf(p))
   }
   for (const node of all('canvas[data-template-art]', root)) fit(node, planOf({ plan: { template: node.dataset.templateArt } }))
+  for (const node of all('canvas[data-swatch]', root)) {
+    const plan = planOf({ plan: { template: 'home', floors: 1 } })
+    node.dataset.swatch ? lamp.swatch(node, node.dataset.swatch, plan) : pixelSwatch(node, plan)
+  }
   for (const node of all('canvas[data-mascot]', root)) {
+    if (wearing()) {
+      lamp.headshot(node, [node.dataset.mascot])
+      continue
+    }
+    node.style.width = node.style.height = ''
     const picture = cast.get(node.dataset.mascot) || mascot(node.dataset.mascot)
     cast.set(node.dataset.mascot, picture)
     draw(node, [picture])
@@ -855,4 +910,4 @@ export function signpost(name) {
   const masthead = title.closest('.dispatch-heading')
   masthead ? masthead.prepend(link) : title.before(link)
 }
-export const themed = () => (redraw(), decorate())
+export const themed = () => (render(), redraw(), decorate())

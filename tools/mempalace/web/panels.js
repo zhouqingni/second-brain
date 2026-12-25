@@ -36,6 +36,7 @@ import {
   problem,
   empty,
 } from './ui.js'
+import { wardrobe, wearing } from './lamp.js'
 import { markdown, projectBrief, mixResults } from './reading.js'
 import * as reader from './reader.js'
 import { concise, noteCard } from './views.js'
@@ -487,11 +488,15 @@ function settingGroup(name, label, choices) {
 }
 function settingsContent() {
   const { size, history } = S.desk.preferences
-  return `${settingGroup('theme', '外观', [
-    ['auto', '跟随系统'],
-    ['paper', '日间', 'sun'],
-    ['night', '夜间', 'moon'],
-  ])}
+  const look = wearing()
+  return `<div class="pref-row"><span>换装</span><div class="switches">${wardrobe()
+    .map(([id, name]) => `<button aria-pressed="${look === id}" data-act="wear" data-value="${id}">${name}</button>`)
+    .join('')}</div></div>
+    ${look ? '' : settingGroup('theme', '外观', [
+      ['auto', '跟随系统'],
+      ['paper', '日间', 'sun'],
+      ['night', '夜间', 'moon'],
+    ])}
     ${settingGroup('font', '正文字体', [
       ['serif', '宋体'],
       ['sans', '黑体'],

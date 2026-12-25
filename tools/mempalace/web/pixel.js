@@ -312,6 +312,7 @@ const even = (n) => Math.round(n / 2) * 2
 // The hub is where the chosen models stand together: up to four in front, four on the steps behind.
 let models = {}
 export const useModels = (list) => (models = list || {})
+export const modelOf = (id) => (Object.hasOwn(models, id) ? models[id] : undefined)
 export const mascot = (id) => {
   const { rows, colors } = models[id]
   return sprite(32, rows.length * 2 + 4, (p) => p.bitmap(2, 2, rows, colors))
